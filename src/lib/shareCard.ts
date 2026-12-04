@@ -62,22 +62,42 @@ function pixelStar(ctx: CanvasRenderingContext2D, x: number, y: number, unit: nu
   })
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+/** Cuts a line down until it fits, and says it was cut instead of ending mid-word. */
+function ellipsize(ctx: CanvasRenderingContext2D, line: string, maxWidth: number) {
+  let cut = line.trimEnd()
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1)
+  return `${cut.trimEnd()}…`
+}
+
+function wrap(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+  font: string,
+): { lines: string[]; truncated: boolean } {
+  ctx.font = font
   const words = text.split(/\s+/).filter(Boolean)
   const lines: string[] = []
   let line = ''
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word
-    if (ctx.measureText(next).width <= maxWidth || !line) {
+  let truncated = false
+  for (let index = 0; index < words.length; index += 1) {
+    const next = line ? `${line} ${words[index]}` : words[index]!
+    if (!line || ctx.measureText(next).width <= maxWidth) {
       line = next
       continue
     }
     lines.push(line)
-    line = word
-    if (lines.length === maxLines) break
+    line = words[index]!
+    // The cap is reached with words left over: the last line has to say so.
+    if (lines.length === maxLines) {
+      truncated = true
+      break
+    }
   }
-  if (line && lines.length < maxLines) lines.push(line)
-  return lines
+  if (truncated) lines[lines.length - 1] = ellipsize(ctx, lines[lines.length - 1]!, maxWidth)
+  else if (line) lines.push(line)
+  return { lines, truncated }
 }
 
 function frame(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, color: string, size: number) {
@@ -109,7 +129,6 @@ export async function renderGoalCard(goal: Goal, quest: Quest): Promise<HTMLCanv
 
   const domain = domainOf(goal.domainId)
   const stats = goalCardStats(goal, quest)
-  const closed = goal.closedAt ?? null
 
   // The screen behind the card, with a faint pixel grid.
   ctx.fillStyle = '#04332f'
@@ -142,33 +161,54 @@ export async function renderGoalCard(goal: Goal, quest: Quest): Promise<HTMLCanv
   ctx.textBaseline = 'alphabetic'
   ctx.fillText('OBJECTIF ATTEINT', 92, 288)
 
-  // The quest's name, in the pixel body face, never smaller than 46.
-  ctx.font = '700 54px "Pixelify Sans", sans-serif'
-  const titleLines = wrap(ctx, goal.title, W - 200, 3)
-  let y = 356
-  for (const line of titleLines) {
-    ctx.fillText(line, 92, y)
-    y += 68
+  // The quest's name, in the pixel body face: four lines at 54, or at 46 when
+  // that is what it takes to keep the whole sentence on the card.
+  let titleSize = 54
+  let title = wrap(ctx, goal.title, W - 200, 4, '700 54px "Pixelify Sans", sans-serif')
+  if (title.truncated) {
+    titleSize = 46
+    title = wrap(ctx, goal.title, W - 200, 4, '700 46px "Pixelify Sans", sans-serif')
   }
+  const titleStep = titleSize === 54 ? 62 : 54
+  ctx.fillStyle = INK
+  let y = 340
+  for (const line of title.lines) {
+    ctx.fillText(line, 92, y)
+    y += titleStep
+  }
+  let lastBaseline = y - titleStep
 
   if (goal.identity) {
-    ctx.font = 'italic 400 36px "Pixelify Sans", sans-serif'
+    const identity = wrap(ctx, `« ${goal.identity} »`, W - 210, 2, 'italic 400 36px "Pixelify Sans", sans-serif')
     ctx.fillStyle = SOFT
-    const identityLines = wrap(ctx, `« ${goal.identity} »`, W - 210, 2)
-    y += 6
-    for (const line of identityLines) {
+    y += 2
+    for (const line of identity.lines) {
       ctx.fillText(line, 96, y)
-      y += 46
+      lastBaseline = y
+      y += 42
     }
   }
 
-  y += 26
-  ctx.fillStyle = LINE
-  ctx.fillRect(92, y, W - 184, 4)
-  y += 62
+  // Four stat blocks, the numbers first so the card reads at a glance. The
+  // block sits above the footer, and the caption goes under it: neither can
+  // land on the other, however long the title is.
+  const box = { w: (W - 184 - 24) / 2, h: 132, gap: 18 }
+  const blockHeight = box.h * 2 + box.gap
+  const caption = goal.closedAt ? `Atteinte le ${longDayLabel(goal.closedAt)}` : 'Atteinte'
+  const captions = stats.minutes > 0 ? [caption, `${stats.minutes} minutes d’épreuves`] : [caption]
+  const captionFloor = 1084
+  // The blocks share the free height evenly, so a one-line goal and a
+  // four-line goal both fill the card instead of leaving one hole.
+  const fixed = lastBaseline - 340 + blockHeight + 30 + (captions.length - 1) * 44
+  const gap = Math.min(96, Math.max(28, (1102 - 340 - fixed) / 3))
+  const boxesTop = Math.min(
+    lastBaseline + gap * 2 + 4,
+    captionFloor - (captions.length - 1) * 44 - gap - blockHeight,
+  )
 
-  // Four stat blocks, the numbers first so the card reads at a glance.
-  const box = { w: (W - 184 - 24) / 2, h: 150 }
+  ctx.fillStyle = LINE
+  ctx.fillRect(92, boxesTop - gap - 4, W - 184, 4)
+
   const boxes = [
     { value: stats.steps.total > 0 ? `${stats.steps.done}/${stats.steps.total}` : '—', label: 'PALIERS' },
     { value: String(stats.cards), label: stats.cards === 1 ? 'CARTE' : 'CARTES' },
@@ -177,25 +217,24 @@ export async function renderGoalCard(goal: Goal, quest: Quest): Promise<HTMLCanv
   ]
   boxes.forEach((item, index) => {
     const x = 92 + (index % 2) * (box.w + 24)
-    const top = y + Math.floor(index / 2) * (box.h + 20)
+    const top = boxesTop + Math.floor(index / 2) * (box.h + box.gap)
     ctx.fillStyle = '#fff8e6'
     ctx.fillRect(x, top, box.w, box.h)
     frame(ctx, x, top, box.w, box.h, 'rgb(16 32 31 / 0.25)', 4)
     ctx.fillStyle = INK
     ctx.font = '700 52px "Pixelify Sans", sans-serif'
-    ctx.fillText(item.value, x + 22, top + 70)
+    ctx.fillText(item.value, x + 22, top + 64)
     ctx.fillStyle = SOFT
     ctx.font = '16px "Press Start 2P", monospace'
-    ctx.fillText(item.label, x + 22, top + 112)
+    ctx.fillText(item.label, x + 22, top + 104)
   })
-  y = Math.min(y + box.h * 2 + 20 + 66, 1034)
 
   ctx.fillStyle = SOFT
   ctx.font = 'italic 30px "Pixelify Sans", sans-serif'
-  const line = closed ? `Atteinte le ${longDayLabel(closed)}` : 'Atteinte'
-  ctx.fillText(line, 92, y)
-  if (stats.minutes > 0) {
-    ctx.fillText(`${stats.minutes} minutes d’épreuves`, 92, y + 44)
+  let captionY = boxesTop + blockHeight + gap
+  for (const line of captions) {
+    ctx.fillText(line, 92, captionY)
+    captionY += 44
   }
 
   // The signature: one star, the name, and the promise that nothing left.
