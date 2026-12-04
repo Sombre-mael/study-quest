@@ -47,7 +47,7 @@ export function WeekView({
     for (const list of m.values()) list.sort((a, b) => a.order - b.order)
     return m
   }, [items])
-  const go = (d: ISODate) => navigate(`/week?d=${d}`, { replace: true })
+  const go = (d: ISODate) => navigate(`/planning/semaine?d=${d}`, { replace: true })
 
   // On phones the week is a swipeable strip: a dot follows the day in view, so
   // the week stays readable when the card header has scrolled past.

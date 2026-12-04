@@ -34,7 +34,7 @@ export function PrintWeek({ items, today, anchor }: { items: Item[]; today: ISOD
   return (
     <div className="relative z-10 flex flex-1 flex-col items-center px-[clamp(16px,2.8vw,40px)] pb-12">
       <div className="no-print flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-2 py-4">
-        <Button variant="glass" size="sm" onClick={() => navigate(`/week?d=${start}`)}>
+        <Button variant="glass" size="sm" onClick={() => navigate(`/planning/semaine?d=${start}`)}>
           <ArrowLeft />
           Retour à la semaine
         </Button>

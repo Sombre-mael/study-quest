@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, ChartColumn, Columns3, Download, Eraser, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Swords, Upload } from 'lucide-react'
+import { CalendarDays, CalendarRange, ChartColumn, Columns3, Download, Eraser, Map, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useRef, useState, type ReactElement } from 'react'
 
 import { Segmented } from '../components/Field'
@@ -13,7 +13,7 @@ import type { StoragePersistence } from '../lib/storage'
 import { GameHud } from './GameHud'
 
 export type PlannerView = 'days' | 'week' | 'month'
-export const viewPaths: Record<PlannerView, string> = { days: '/', week: '/week', month: '/month' }
+export const viewPaths: Record<PlannerView, string> = { days: '/planning', week: '/planning/semaine', month: '/planning/mois' }
 const viewLabels: Record<PlannerView, string> = { days: 'Jours', week: 'Semaine', month: 'Mois' }
 const viewIcons: Record<PlannerView, ReactElement> = { days: <Columns3 aria-hidden />, week: <CalendarRange aria-hidden />, month: <CalendarDays aria-hidden /> }
 
@@ -49,7 +49,7 @@ function NavLink({ href, active, icon, children }: { href: string; active: boole
       )}
     >
       {icon}
-      <span className="max-sm:sr-only">{children}</span>
+      <span className="max-lg:sr-only">{children}</span>
     </Link>
   )
 }
@@ -106,14 +106,14 @@ export function AppHeader({
             <ViewSwitcher view={view} name="Vue du planning" anchor={anchor} />
           </div>
         )}
-        <NavLink href="/quests" active={path === '/quests'} icon={<Swords aria-hidden />}>
-          Quêtes
+        <NavLink href="/" active={path === '/' || path === '/monde'} icon={<Map aria-hidden />}>
+          Objectifs
+        </NavLink>
+        <NavLink href="/planning" active={view !== null} icon={<Columns3 aria-hidden />}>
+          Planning
         </NavLink>
         <NavLink href="/stats" active={path === '/stats'} icon={<ChartColumn aria-hidden />}>
           Progression
-        </NavLink>
-        <NavLink href="/subjects" active={path === '/subjects'} icon={<Shapes aria-hidden />}>
-          Matières
         </NavLink>
         <IconButton ref={more} tone="dark" label="Plus" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <MoreHorizontal />
@@ -124,6 +124,7 @@ export function AppHeader({
           open={open}
           onClose={() => setOpen(false)}
           items={[
+            { label: 'Matières du planning…', icon: <Shapes />, onSelect: () => navigate('/subjects') },
             { label: 'Limite quotidienne et minuteur…', icon: <Settings2 />, onSelect: onSettings },
             { label: 'Imprimer cette semaine', icon: <Printer />, onSelect: () => navigate(`/print${anchor ? `?d=${anchor}` : ''}`) },
             { label: 'Guide de style', icon: <Palette />, onSelect: () => navigate('/styleguide') },

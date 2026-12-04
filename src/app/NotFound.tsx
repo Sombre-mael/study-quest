@@ -5,7 +5,7 @@ import { EmptyState } from '../components/EmptyState'
 import { navigate } from '../lib/router'
 import { PageShell } from './PageShell'
 
-export function NotFound({ message = 'Cette page ne fait pas partie du planning.' }: { message?: string }) {
+export function NotFound({ message = 'Cette page ne fait pas partie de ton monde.' }: { message?: string }) {
   return (
     <PageShell>
       <div className="mt-[10vh] rounded-column bg-column shadow-[inset_0_0_0_1px_var(--color-column-edge)]">
@@ -17,7 +17,7 @@ export function NotFound({ message = 'Cette page ne fait pas partie du planning.
           body={message}
           actions={
             <Button variant="pill" onClick={() => navigate('/')}>
-              Retour au planning
+              Retour aux objectifs
             </Button>
           }
         />

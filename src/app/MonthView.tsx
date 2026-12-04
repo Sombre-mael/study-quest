@@ -26,7 +26,7 @@ export function MonthView({ items, today, anchor, settings }: { items: Item[]; t
     for (const list of m.values()) list.sort((a, b) => (a.kind === b.kind ? a.order - b.order : a.kind === 'test' ? -1 : 1))
     return m
   }, [items])
-  const go = (d: ISODate) => navigate(`/month?d=${d}`, { replace: true })
+  const go = (d: ISODate) => navigate(`/planning/mois?d=${d}`, { replace: true })
 
   return (
     <section aria-label="Vue mois" className="flex flex-1 flex-col pb-[13px]" style={{ '--board-pad': 'clamp(16px, 2.8vw, 40px)' } as CSSProperties}>
@@ -74,7 +74,7 @@ export function MonthView({ items, today, anchor, settings }: { items: Item[]; t
               >
                 <button
                   type="button"
-                  onClick={() => navigate(`/?d=${date}`)}
+                  onClick={() => navigate(`/planning?d=${date}`)}
                   aria-label={`${summary}. Ouvrir dans le planning`}
                   className={cx(
                     'flex h-full min-h-[64px] w-full flex-col rounded-[2px] p-1.5 text-left transition-colors sm:min-h-[118px] sm:rounded-[2px] sm:p-2.5',

@@ -18,6 +18,7 @@ import { emptyState, sampleState, usePlanner, type State } from '../lib/store'
 import { SubjectsProvider } from '../lib/subjects'
 import { AppHeader, ViewSwitcher, type PlannerView } from './AppHeader'
 import { Board } from './Board'
+import { CharacterPage } from './CharacterPage'
 import { ChestReveal } from './ChestReveal'
 import { FocusTimer } from './FocusTimer'
 import { LevelUpBanner } from './GameHud'
@@ -39,7 +40,9 @@ import { SettingsDialog } from './SettingsDialog'
 import { StatsPage } from './StatsPage'
 import { SubjectDialog, type SubjectDraft } from './SubjectDialog'
 import { SubjectsPage } from './SubjectsPage'
+import { TrialPage } from './TrialPage'
 import { WeekView } from './WeekView'
+import { WorldPage } from './WorldPage'
 
 // The style guide is documentation, so it loads only when visited.
 const StyleGuide = lazy(() => import('./StyleGuide').then((m) => ({ default: m.StyleGuide })))
@@ -57,13 +60,13 @@ const boardVars = {
 // The hero never changes, so it skips the board's re-renders.
 const HeroSlot = memo(Hero)
 
-/** Where the focus timer returns to. */
-let lastPlannerPath = '/'
+/** Where the focus timer returns to. The objectives screen is home now. */
+let lastPlannerPath = '/planning'
 
 export function App() {
   const today = useToday()
   const [state, dispatch] = usePlanner(today)
-  const { items, subjects, log, settings, bonusXp, warmUp, chest, shields } = state
+  const { items, subjects, log, settings, bonusXp, warmUp, chest, shields, quest } = state
   const route = useRoute()
   const [planOpen, setPlanOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -115,7 +118,18 @@ export function App() {
   const path = route.path.replace(/\/+$/, '') || '/'
   const anchorParam = route.params.get('d')
   const anchor = isISODate(anchorParam) ? anchorParam : null
-  const view: PlannerView | null = path === '/' ? 'days' : path === '/week' ? 'week' : path === '/month' ? 'month' : path.startsWith('/focus/') ? 'days' : null
+  // Objectives own the root; the session planner lives one level down. The
+  // old /week and /month paths still resolve so old links keep working.
+  const view: PlannerView | null =
+    path === '/planning'
+      ? 'days'
+      : path === '/planning/semaine' || path === '/week'
+        ? 'week'
+        : path === '/planning/mois' || path === '/month'
+          ? 'month'
+          : path.startsWith('/focus/')
+            ? 'days'
+            : null
   if (view && !path.startsWith('/focus/')) lastPlannerPath = route.path + (anchor ? `?d=${anchor}` : '')
 
   const notify = useCallback((message: string, undo?: State) => {
@@ -126,6 +140,8 @@ export function App() {
     })
   }, [dispatch])
   const dismissToast = useCallback(() => setToast(null), [])
+  // The épreuve writes its whole slice at once; the planner is never touched.
+  const saveQuest = useCallback((next: State['quest']) => dispatch({ type: 'quest.replace', quest: next }), [dispatch])
 
   // A backup is the whole planner in one file: the only way to move it to
   // another phone or get it back after a browser cleared its storage.
@@ -243,7 +259,7 @@ export function App() {
     dispatch({ type: 'add', items: [...plan.sessions, plan.test] })
     setPlanOpen(false)
     setReplanning(null)
-    if (path !== '/') navigate('/')
+    if (path !== '/planning') navigate('/planning')
     setScrollTarget({ date: plan.sessions[0]?.date ?? plan.test.date, n: Date.now() })
     notify(`${plan.sessions.length} séances planifiées pour ${plan.test.title}`, snapshot)
   }
@@ -257,7 +273,6 @@ export function App() {
   const startFresh = () => {
     const snapshot = state
     dispatch({ type: 'replace', state: emptyState(subjects, settings) })
-    if (view === null) navigate('/')
     notify('Planning vidé', snapshot)
   }
 
@@ -320,6 +335,32 @@ export function App() {
             </div>
           </>
         )}
+      </main>
+    )
+  } else if (path === '/' || path === '/monde') {
+    page = (
+      <main id="main" className="relative z-10 flex flex-1 flex-col">
+        <WorldPage items={items} log={log} quest={quest} today={today} onSaveQuest={saveQuest} />
+      </main>
+    )
+  } else if (path === '/personnage') {
+    page = (
+      <main id="main" className="relative z-10 flex flex-1 flex-col">
+        <CharacterPage items={items} log={log} quest={quest} today={today} onSaveQuest={saveQuest} />
+      </main>
+    )
+  } else if (path.startsWith('/epreuve/')) {
+    page = (
+      <main id="main" className="relative z-10 flex flex-1 flex-col">
+        <TrialPage
+          key={path}
+          notionId={decodeURIComponent(path.slice('/epreuve/'.length))}
+          items={items}
+          log={log}
+          quest={quest}
+          today={today}
+          onSaveQuest={saveQuest}
+        />
       </main>
     )
   } else if (path === '/stats') {
@@ -408,7 +449,7 @@ export function App() {
             }}
           />
           {page}
-          <MobileTabBar path={path} chestReady={game.chest.available} />
+          <MobileTabBar path={path} />
           <InstallPrompt />
         </div>
 

@@ -129,7 +129,7 @@ export function StatsPage({
                         <p className="truncate text-[15px] font-medium">
                           <button
                             type="button"
-                            onClick={() => navigate(`/?d=${t.date}`)}
+                            onClick={() => navigate(`/planning?d=${t.date}`)}
                             aria-label={`${t.title}, ouvrir dans le planning`}
                             className="text-left after:absolute after:inset-0 after:rounded-[2px] after:content-[''] hover:underline"
                           >

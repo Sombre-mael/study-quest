@@ -1,4 +1,4 @@
-import { CalendarPlus, ChartColumn, Sparkles, Timer } from 'lucide-react'
+import { CalendarPlus, ChartColumn, Sparkles, Target, Timer } from 'lucide-react'
 import { motion } from 'motion/react'
 
 import { Button } from '../components/Button'
@@ -7,12 +7,12 @@ import { copy } from '../data'
 import { navigate } from '../lib/router'
 
 const steps = [
-  { icon: <Sparkles />, title: 'Planifie un contrôle', body: 'Choisis une date ; les séances se répartissent sur les jours d’avant.' },
-  { icon: <Timer />, title: 'Concentre-toi', body: 'Lance un minuteur depuis n’importe quelle carte. Elle se coche à la fin.' },
-  { icon: <ChartColumn />, title: 'Suis tes progrès', body: 'Heures par matière, ta série et ton niveau de préparation.' },
+  { icon: <Target />, title: 'Écris un objectif', body: 'Ce que tu veux devenir devient une quête, avec ses cartes et son épreuve.' },
+  { icon: <Timer />, title: 'Passe l’épreuve', body: 'Réponds de mémoire : la quête avance et ton personnage change.' },
+  { icon: <ChartColumn />, title: 'Regarde la progression', body: 'Cinq attributs, des titres, un niveau qui raconte ton profil.' },
 ]
 
-/** What a brand-new planner shows in place of the board. */
+/** What a brand-new world shows in place of the board. */
 export function Onboarding({ onPlan, onAddToday, onSample }: { onPlan: () => void; onAddToday: () => void; onSample: () => void }) {
   return (
     <section aria-labelledby="onboarding-title" className="flex flex-1 justify-center px-4 pb-8">
@@ -43,18 +43,18 @@ export function Onboarding({ onPlan, onAddToday, onSample }: { onPlan: () => voi
             ))}
           </ol>
           <div className="mt-7 flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <Button variant="pill" size="md" onClick={onPlan} className="px-5">
+            <Button variant="pill" size="md" onClick={() => navigate('/')} className="px-5">
               <Sparkles />
-              Planifie ton premier contrôle
+              Écris ton premier objectif
             </Button>
-            <Button variant="glass" size="md" onClick={onAddToday}>
-              <CalendarPlus />
-              Ajouter une séance aujourd’hui
+            <Button variant="glass" size="md" onClick={onPlan}>
+              Planifie un contrôle
             </Button>
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 sm:mt-4 sm:justify-start">
-            <Button variant="linkDark" size="sm" onClick={() => navigate('/subjects')}>
-              Commence par tes matières
+            <Button variant="linkDark" size="sm" onClick={onAddToday}>
+              <CalendarPlus />
+              Ajouter une séance aujourd’hui
             </Button>
             <Button variant="linkDark" size="sm" onClick={onSample}>
               Ou charge le planning d’exemple
@@ -70,7 +70,7 @@ export function Onboarding({ onPlan, onAddToday, onSample }: { onPlan: () => voi
           transition={{ type: 'spring', stiffness: 200, damping: 22, delay: 0.5 }}
           className="mx-auto hidden h-[300px] w-[280px] md:block"
         >
-          <Mascot variant="full" greeting="Prêt ? On commence par ton prochain contrôle." />
+          <Mascot variant="full" greeting="Prêt ? On commence par ce que tu veux devenir." />
         </motion.div>
       </motion.div>
     </section>

@@ -61,7 +61,7 @@ export function SubjectsPage({
       />
       {list.length === 0 ? (
         <div className="rounded-column bg-column shadow-[inset_0_0_0_1px_var(--color-column-edge)]">
-          <EmptyState tone="dark" icon={<Shapes />} title="Aucune matière pour l’instant" body="Ajoute les matières que tu étudies. Chacune reçoit une couleur et une icône pour ses cartes." actions={<Button variant="pill" onClick={onAdd}>Ajouter ta première matière</Button>} />
+          <EmptyState tone="dark" icon={<Shapes />} title="Aucune matière dans le planning" body="Ajoute les matières de tes séances. Chacune reçoit une couleur et une icône pour ses cartes." actions={<Button variant="pill" onClick={onAdd}>Ajouter ta première matière</Button>} />
         </div>
       ) : (
         <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">

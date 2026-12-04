@@ -15,6 +15,7 @@ import type { ISODate } from './dates'
 import { uid } from './format'
 import { noShields, resolveStreak, type Shields } from './insights'
 import { emptyWarmUp, WARM_UP_DAILY_LIMIT, type Chest, type WarmUp } from './game'
+import { emptyQuest, normalizeQuest, type Quest } from './quest'
 
 // Everything lives in this browser's localStorage under one key. Swap load and
 // the save effect for API calls to keep plans in a database instead.
@@ -34,6 +35,8 @@ export type State = {
   chest: Chest | null
   /** Streak shields and the days they already saved. */
   shields: Shields
+  /** What the épreuve writes: cards, plays, notion memory, aspirations. */
+  quest: Quest
 }
 
 export type Action =
@@ -52,6 +55,8 @@ export type Action =
   | { type: 'subject.save'; subject: Subject }
   | { type: 'subject.remove'; id: string }
   | { type: 'settings'; patch: Partial<Settings> }
+  /** The épreuve writes its slice whole; nothing else is touched. */
+  | { type: 'quest.replace'; quest: Quest }
   | { type: 'replace'; state: State }
 
 function sortDay(items: Item[]) {
@@ -177,6 +182,8 @@ export function reducer(state: State, action: Action): State {
     }
     case 'settings':
       return { ...state, settings: { ...state.settings, ...action.patch } }
+    case 'quest.replace':
+      return { ...state, quest: action.quest }
     case 'replace':
       return action.state
     default:
@@ -185,11 +192,21 @@ export function reducer(state: State, action: Action): State {
 }
 
 export function sampleState(today: ISODate): State {
-  return { items: seedItems(today), subjects: seedSubjects, log: seedLog(today), settings: defaultSettings, bonusXp: 0, warmUp: emptyWarmUp, chest: null, shields: noShields }
+  return {
+    items: seedItems(today),
+    subjects: seedSubjects,
+    log: seedLog(today),
+    settings: defaultSettings,
+    bonusXp: 0,
+    warmUp: emptyWarmUp,
+    chest: null,
+    shields: noShields,
+    quest: emptyQuest(),
+  }
 }
 
 export function emptyState(subjects: Subject[] = seedSubjects, settings: Settings = defaultSettings): State {
-  return { items: [], subjects, log: [], settings, bonusXp: 0, warmUp: emptyWarmUp, chest: null, shields: noShields }
+  return { items: [], subjects, log: [], settings, bonusXp: 0, warmUp: emptyWarmUp, chest: null, shields: noShields, quest: emptyQuest() }
 }
 
 /** Where an unreadable save is parked before a fresh plan takes its place. */
@@ -227,6 +244,7 @@ export function normalizeState(parsed: Partial<State> | null | undefined): State
     warmUp: parsed.warmUp ?? emptyWarmUp,
     chest: parsed.chest ?? null,
     shields: parsed.shields ?? noShields,
+    quest: normalizeQuest(parsed.quest),
   }
 }
 
