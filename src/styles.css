@@ -54,6 +54,7 @@
   --animate-pulse-dot: pulse-dot 2.4s ease-in-out infinite;
   --animate-drift: drift 22s ease-in-out infinite alternate;
   --animate-breathe: breathe 8s ease-in-out infinite;
+  --animate-flicker: flicker 2.6s ease-in-out infinite;
 
   /* The mascot: a slow float, then one of these every few seconds. */
   --animate-mascot-bob: mascot-bob 3.8s ease-in-out infinite;
@@ -76,6 +77,11 @@
   @keyframes breathe {
     0%, 100% { transform: scale(0.94); opacity: 0.55; }
     50% { transform: scale(1.06); opacity: 0.9; }
+  }
+  @keyframes flicker {
+    0%, 100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+    38% { transform: scale(1.12) rotate(2deg); opacity: 0.82; }
+    66% { transform: scale(0.96) rotate(-1deg); opacity: 0.95; }
   }
   @keyframes drift {
     from { transform: translate3d(-6%, -4%, 0) scale(1); }

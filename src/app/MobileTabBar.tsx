@@ -1,4 +1,5 @@
 import { ChartColumn, Columns3, Map } from 'lucide-react'
+import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 
 import { cx } from '../lib/cx'
@@ -35,11 +36,18 @@ export function MobileTabBar({ path }: { path: string }) {
               aria-current={t.active ? 'page' : undefined}
               aria-label={t.label}
               className={cx(
-                'relative flex h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-[0.08em] uppercase transition-colors [&_svg]:size-[19px]',
+                'relative flex h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-[0.08em] uppercase transition-[color,transform] duration-150 active:scale-95 [&_svg]:size-[19px]',
                 t.active ? 'text-[#ffd166]' : 'text-white/80 hover:text-white',
               )}
             >
-              {t.active && <span aria-hidden className="absolute inset-x-4 top-0 h-[3px] bg-[#ffd166]" />}
+              {t.active && (
+                <motion.span
+                  aria-hidden
+                  layoutId="tab-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  className="absolute inset-x-4 top-0 h-[3px] bg-[#ffd166]"
+                />
+              )}
               {t.icon}
               {t.label}
             </Link>

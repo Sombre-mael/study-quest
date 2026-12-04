@@ -42,7 +42,7 @@ export function GameHud({ game }: { game: GameState }) {
           </span>
         </span>
         <span className="ml-0.5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-white/90 tabular-nums">
-          <Flame size={13} aria-hidden className="text-[#ffd8a8]" />
+          <Flame size={13} aria-hidden className="origin-bottom animate-flicker text-[#ffd8a8]" />
           {streak.days}
         </span>
         <span className="inline-flex items-center gap-1.5 border-l border-white/25 pl-2.5">

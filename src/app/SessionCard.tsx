@@ -1,10 +1,11 @@
 import { CalendarArrowDown, CalendarArrowUp, Check, Copy, Gamepad2, MoreHorizontal, Pencil, Play, RotateCcw, Timer, Trash2, Undo2 } from 'lucide-react'
 import { animate, motion, useDragControls, useMotionValue, useReducedMotion } from 'motion/react'
-import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 
 import { DateBadge } from '../components/DateBadge'
 import { IconButton } from '../components/IconButton'
 import { Menu, type MenuItem } from '../components/Menu'
+import { PixelBurst } from '../components/PixelBurst'
 import { DurationPill, TestPill } from '../components/Pill'
 import { ReadinessMeter } from '../components/ReadinessMeter'
 import { SubjectChip } from '../components/SubjectChip'
@@ -60,6 +61,7 @@ export function SessionCard({
   const y = useMotionValue(0)
   const reduce = useReducedMotion()
   const pressTimer = useRef<number | null>(null)
+  const [burst, setBurst] = useState<{ x: number; y: number; key: number } | null>(null)
   const isTest = item.kind === 'test'
 
   // FLIP: if this card just moved, start it where it was and spring home.
@@ -106,6 +108,17 @@ export function SessionCard({
       navigator.vibrate?.(8)
       controls.start(native)
     }, 280)
+  }
+
+  // The tick on the card itself: one tap to mark a session done, the same
+  // reward the menu gives, plus a short shower of pixels over the button.
+  const tick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    if (!item.done) {
+      navigator.vibrate?.(12)
+      setBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2, key: Date.now() })
+    }
+    actions.toggleDone(item)
   }
 
   const menu: MenuItem[] = isTest
@@ -207,15 +220,32 @@ export function SessionCard({
         {isTest ? (
           <ReadinessMeter variant="ring" value={actions.readiness(item)} />
         ) : (
-          <span
-            className={cx('text-[12px] font-semibold tabular-nums', item.done ? 'text-ink-soft' : 'text-teal-700')}
-            title={item.done ? `${item.minutes + XP_PER_TICK} XP gagnés` : `Vaut ${item.minutes + XP_PER_TICK} XP`}
-          >
-            +{item.minutes + XP_PER_TICK} XP
+          <span className="flex items-center gap-2">
+            <span
+              className={cx('text-[12px] font-semibold tabular-nums', item.done ? 'text-ink-soft' : 'text-teal-700')}
+              title={item.done ? `${item.minutes + XP_PER_TICK} XP gagnés` : `Vaut ${item.minutes + XP_PER_TICK} XP`}
+            >
+              +{item.minutes + XP_PER_TICK} XP
+            </span>
+            <IconButton
+              label={item.done ? `Marquer « ${item.title} » non faite` : `Marquer « ${item.title} » faite`}
+              size="sm"
+              aria-pressed={item.done}
+              onClick={tick}
+              className={cx(
+                'rounded-[2px] shadow-[inset_0_0_0_2px_#10201f] max-sm:size-9',
+                item.done
+                  ? 'bg-[#ffe3a3] text-ink hover:bg-[#ffd98c]'
+                  : 'bg-[#f1ead7] text-ink-soft hover:bg-[#e6dcc2] hover:text-teal-700',
+              )}
+            >
+              {item.done ? <Undo2 className="size-[13px]!" /> : <Check className="size-[14px]!" strokeWidth={3} />}
+            </IconButton>
           </span>
         )}
       </div>
       <Menu label={`Options de ${item.title}`} anchor={menuButton.current} open={menuOpen} onClose={() => setMenuOpen(false)} items={menu} />
+      {burst && <PixelBurst key={burst.key} x={burst.x} y={burst.y} onDone={() => setBurst(null)} />}
     </motion.div>
   )
 }

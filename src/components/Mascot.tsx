@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { cx } from '../lib/cx'
 
 // The mascot mostly keeps still and now and then stretches, hops or leans,
-// plus a short encouraging line. CSS keyframes do the work, so the global
-// "reduce motion" setting already turns all of it off.
+// plus a short encouraging line. Tapping it asks for a hop right away, so the
+// little creature answers whoever pokes it. CSS keyframes do the work, so the
+// global "reduce motion" setting already turns all of it off.
 
 type Gesture = 'hop' | 'sway' | 'stretch' | 'peek'
 
@@ -23,6 +24,8 @@ const lines = [
   'Tu avances, continue comme ça.',
   'Pense à boire un verre d’eau.',
   'La pause fait partie du travail.',
+  'Les cartes se valident d’un clic sur la case.',
+  'Je reste là, tu avances.',
 ]
 
 function pick<T>(list: T[]): T {
@@ -32,38 +35,51 @@ function pick<T>(list: T[]): T {
 export function Mascot({ variant, greeting }: { variant: 'bust' | 'full'; greeting?: string }) {
   const [gesture, setGesture] = useState<Gesture | null>(null)
   const [line, setLine] = useState<string | null>(variant === 'full' ? (greeting ?? null) : null)
+  const hold = useRef(0)
+  const bubble = useRef(0)
+
+  const play = useCallback(
+    (next: Gesture, speak: boolean) => {
+      window.clearTimeout(hold.current)
+      window.clearTimeout(bubble.current)
+      setGesture(next)
+      hold.current = window.setTimeout(() => setGesture(null), 1700)
+      if (speak && variant === 'full') {
+        setLine(pick(lines))
+        bubble.current = window.setTimeout(() => setLine(null), 4200)
+      }
+    },
+    [variant],
+  )
 
   useEffect(() => {
     let next = 0
-    let hold = 0
-    let bubble = 0
-    const play = () => {
-      setGesture(pick(gestures))
-      hold = window.setTimeout(() => setGesture(null), 1700)
-      if (variant === 'full' && Math.random() < 0.5) {
-        setLine(pick(lines))
-        bubble = window.setTimeout(() => setLine(null), 4200)
-      }
-      next = window.setTimeout(play, 8000 + Math.random() * 9000)
+    const loop = () => {
+      play(pick(gestures), Math.random() < 0.5)
+      next = window.setTimeout(loop, 8000 + Math.random() * 9000)
     }
     // The greeting gets a quiet moment to itself first.
-    next = window.setTimeout(play, greeting ? 8000 : 3000)
+    next = window.setTimeout(loop, greeting ? 8000 : 3000)
     return () => {
       window.clearTimeout(next)
-      window.clearTimeout(hold)
-      window.clearTimeout(bubble)
+      window.clearTimeout(hold.current)
+      window.clearTimeout(bubble.current)
     }
-  }, [greeting, variant])
+  }, [greeting, play])
+
+  const poke = () => play('hop', true)
 
   if (variant === 'bust') {
     return (
-      <img
-        src="/mascot-bust.png"
-        alt=""
-        width={104}
-        height={104}
-        className={cx('pixelated block size-[clamp(64px,11vh,104px)] origin-bottom object-cover', gesture && gestureClass[gesture])}
-      />
+      <button type="button" onClick={poke} aria-label="Faire réagir la mascotte" title="Faire réagir la mascotte" className="block cursor-pointer">
+        <img
+          src="/mascot-bust.png"
+          alt=""
+          width={104}
+          height={104}
+          className={cx('pixelated block size-[clamp(64px,11vh,104px)] origin-bottom object-cover', gesture && gestureClass[gesture])}
+        />
+      </button>
     )
   }
 
@@ -84,13 +100,15 @@ export function Mascot({ variant, greeting }: { variant: 'bust' | 'full'; greeti
         )}
       </AnimatePresence>
       <div className={cx('absolute bottom-0 left-1/2 -translate-x-1/2', gesture ? undefined : 'animate-mascot-bob')}>
-        <img
-          src="/mascot.png"
-          alt=""
-          width={124}
-          height={290}
-          className={cx('pixelated h-[290px] w-auto origin-bottom', gesture && gestureClass[gesture])}
-        />
+        <button type="button" onClick={poke} aria-label="Faire réagir la mascotte" title="Faire réagir la mascotte" className="block cursor-pointer">
+          <img
+            src="/mascot.png"
+            alt=""
+            width={124}
+            height={290}
+            className={cx('pixelated h-[290px] w-auto origin-bottom', gesture && gestureClass[gesture])}
+          />
+        </button>
       </div>
     </div>
   )

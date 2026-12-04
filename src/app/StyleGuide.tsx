@@ -373,6 +373,9 @@ export function StyleGuide() {
               </span>
               drift · halo de page, 22 s
             </span>
+            <span className="flex items-center gap-2 text-[13px]">
+              <span className="inline-block origin-bottom animate-flicker text-[#c2410c]">🔥</span> flicker · flamme de série, 2,6 s
+            </span>
           </div>
         </Panel>
       </Section>
