@@ -1,47 +1,80 @@
 # Study Quest
 
-**Tes révisions, version quête.**
+**Ce que tu veux devenir, version quête.**
 
-Study Quest transforme un planning de révisions en jeu auquel on a envie de
-revenir. Tu annonces ton prochain contrôle, l'app découpe le travail en séances
-sur les jours qui précèdent, et chaque séance terminée rapporte de l'XP, fait
-monter ton niveau et remplit des quêtes. Le stress des révisions devient une
-progression visible.
+La plupart des applis te donnent une liste de choses à faire. Study Quest te
+demande autre chose : ce que tu veux devenir. Tu écris une phrase — « tenir
+20 minutes de conversation en espagnol », « courir 10 km sans marcher »,
+« savoir défendre une idée sans notes » — tu choisis le domaine de ta vie que
+ça touche, et l'app en fait une quête : des cartes à écrire, une épreuve à
+passer, un personnage qui change pour de vrai.
 
-Pas de compte, pas d'abonnement, pas de tableau Excel abandonné au bout de trois
-jours : une app sur ton téléphone, un plan clair, et la satisfaction de cocher.
+Pas de compte, pas d'abonnement, pas de tableau abandonné au bout de trois
+jours : une app sur ton téléphone, un objectif clair, et la satisfaction de le
+voir avancer.
 
-## Ce que tu gagnes
+## La carte : cinq domaines de vie
 
-**Un plan, pas une page blanche.** Donne la matière, la date et le temps que tu
-veux y consacrer : Study Quest répartit les séances et choisit des techniques
-(résumés, fiches, exercices, annales) du premier jour jusqu'à la veille.
+Le monde n'est pas fait de matières, il est fait de ce qui compte. Cinq
+domaines, toujours les mêmes :
 
-**Des sessions qui tiennent debout.** Un minuteur de concentration plein écran
-enchaîne les blocs de travail et les pauses, puis coche ta séance tout seul. Tu
-peux sortir avant : le temps déjà fait est gardé.
+| Domaine | Ce que c'est |
+| --- | --- |
+| **Corps** | santé, énergie, mouvement |
+| **Esprit** | apprendre, comprendre, penser |
+| **Liens** | famille, amis, présence |
+| **Métier** | travail, argent, projets |
+| **Création** | faire, inventer, montrer |
 
-**Une journée qui reste réaliste.** Une limite quotidienne (2 h par défaut)
-signale les journées trop chargées et un bouton **Rééquilibrer** déplace les
-séances en trop vers les jours voisins, sans jamais dépasser la date d'un
-contrôle.
+Chaque objectif rejoint un domaine et y devient une quête. Un domaine sans
+quête reste fermé : la carte ne montre que ce que tu as décidé d'aller
+chercher, et le déséquilibre saute aux yeux — un esprit bien rempli, un corps
+vide. Déplacer un objectif d'un domaine à l'autre emporte ses cartes et ses
+épreuves avec lui, sans rien perdre.
 
-**Le contrôle comme un boss.** Chaque contrôle a une barre de vie faite de
-minutes de révision. La préparation compare ce que tu as fait dans les trois
-semaines précédentes à l'objectif : tu vois exactement ce qu'il reste à
-abattre.
+## Une quête, pas une tâche
 
-**Le plaisir de la montée en niveau.** XP, niveaux et rangs, quatre quêtes par
-jour, badges à collectionner, coffre quotidien, série de jours studieux qui
-multiplie les gains. Un mini-jeu de mémoire de 30 secondes sert d'échauffement
-avant de commencer.
+**Un objectif, pas une page blanche.** Écris ce que tu veux atteindre, et la
+personne que ça fait de toi. L'objectif devient une quête dans le monde ; ses
+cartes sont les pas, son épreuve est le passage à l'acte.
 
-**Tes chiffres, enfin lisibles.** Temps par matière, série en cours, séances
-terminées, prochain contrôle et les deux dernières semaines face à ta limite.
+**Des cartes qui t'appartiennent.** Une carte, c'est une question et sa réponse,
+écrites par toi. Cinq cartes au plus par passage, et rien ne s'écrit avant la
+dernière réponse : quitter en cours de route ne coûte rien.
 
-**Ton planning partout.** Vue jour sur téléphone (un jour à la fois, en pleine
-largeur), semaine avec glisser-déposer, mois d'un coup d'œil, et une feuille
-imprimable pour afficher la semaine au-dessus du bureau.
+**Le brouillard comme adversaire.** Une quête commence dans le brouillard. Trois
+cartes sur cinq la font avancer, un échec la rendort sans effacer la constance.
+Rien n'est perdu : ce qui a été attaqué peut être attaqué de nouveau.
+
+## Un personnage qui raconte ton profil
+
+Savoir et Mémoire mesurent ce que tu tiens ; Concentration, ce que tu travailles
+ces deux semaines ; Discipline, tes jours d'actes ; Audace, le brouillard que tu
+attaques. Le niveau est la somme des cinq : il ne récompense pas l'ancienneté,
+il dessine une personne.
+
+La fiche complète ajoute trois aspirations (« la personne que je veux être »,
+« ce que je veux savoir faire », « ce que je ne remets plus à demain »), un
+écusson, et des titres qui se débloquent sur des conditions réelles —
+Archiviste, Bâtisseur, Cartographe, Héritier. De quoi regarder où tu vas, pas
+seulement où tu es.
+
+## Et le planning ?
+
+Il est toujours là, mais il n'est plus le centre. Quand une semaine de révisions
+s'impose, Study Quest répartit les séances, propose des techniques (résumés,
+fiches, exercices, annales), tient une limite quotidienne et imprime la semaine.
+Le minuteur plein écran enchaîne les blocs et coche la séance tout seul.
+
+Ce que le planning a déjà travaillé hors de tes quêtes n'est pas jeté : ça
+devient **ton terrain**, la zone sous les domaines, celle qui recueille
+l'historique. Ce terrain nourrit le monde, il ne le remplace plus.
+
+## Commencer
+
+1. Ouvre l'app : tu arrives sur **tes objectifs**, pas sur un planning vide.
+2. Écris un objectif, dis ce qu'il fait de toi, choisis son domaine.
+3. Forge la quête, ouvre-la, écris tes premières cartes, passe l'épreuve.
 
 ## Une app, pas un site
 
@@ -53,7 +86,7 @@ barre « Installer Study Quest » propose l'installation à la première visite.
 ## Tes données restent chez toi
 
 Tout est enregistré dans ton navigateur, sur ton appareil : aucun compte, aucun
-serveur, aucune donnée envoyée. Personne d'autre que toi ne voit ton planning.
+serveur, aucune donnée envoyée. Personne d'autre que toi ne voit tes objectifs.
 En contrepartie, tes données suivent cet appareil et ce navigateur : garde la
 même installation pour retrouver ta progression.
 
@@ -61,24 +94,26 @@ L'app demande aussi au navigateur de conserver ses données (stockage
 persistant) ; le menu **Plus** indique si c'est accordé. Et pour ne rien perdre
 — téléphone changé, navigateur réinstallé, cache vidé — le menu **Plus**
 propose **Exporter mes données** : un fichier
-`study-quest-….json` avec tout ton planning, à garder quelque part. 
+`study-quest-….json` avec tout ton monde, à garder quelque part.
 **Importer une sauvegarde…** le remet en place, sur cet appareil ou sur un
 autre.
 
 ## Pour qui ?
 
-Lycéens en pleine période de contrôles, étudiants en partiels, candidats au
-bac, au brevet ou à un concours — et tous ceux qui révisent mieux avec un
-objectif clair, un minuteur et une petite récompense au bout.
+À ceux qui abandonnent les to-do lists parce qu'elles donnent du travail sans
+donner de direction : une langue à parler, un corps à remettre en mouvement, une
+œuvre à finir, une habitude à tenir. Aux étudiants qui révisent mieux avec un
+objectif clair, un minuteur et une petite récompense au bout. Et à ceux qui ont
+simplement envie de voir leur année dessinée autrement qu'en cases cochées.
 
 ## Le style
 
 Pixel art assumé : écran sarcelle, cartes crème à cadre d'encre, polices
-pixelisées, ombres dures. Ton compagnon de route, un étudiant pixelisé en
-sweat bleu, t'accueille au premier lancement et veille sur ton planning vide —
-il s'étire, sautille et te glisse un mot d'encouragement de temps en temps
-(sans jamais s'agiter si tu as demandé moins d'animations).
+pixelisées, ombres dures, aucun coin arrondi. Ton compagnon de route, un
+étudiant pixelisé en sweat bleu, t'accueille au premier lancement et veille sur
+ton monde vide — il s'étire, sautille et te glisse un mot d'encouragement de
+temps en temps (sans jamais s'agiter si tu as demandé moins d'animations).
 
 ---
 
-Fait avec soin pour réviser sans s'épuiser. Bonne quête.
+Fait avec soin pour avancer sans s'épuiser. Bonne quête.
