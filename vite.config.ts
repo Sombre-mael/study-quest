@@ -18,16 +18,16 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       cloudflare(),
-      // The planner is a phone-first app used daily: it installs to the home
-      // screen and keeps working offline. `autoUpdate` swaps the cache in the
+      // The app is phone-first and used daily: it installs to the home screen
+      // and keeps working offline. `autoUpdate` swaps the cache in the
       // background, so a deploy reaches installed copies without a prompt.
       VitePWA({
         registerType: 'autoUpdate',
         manifest: {
-          name: 'Study Quest — planner de révisions',
+          name: 'Study Quest — objectifs, quêtes et personnage',
           short_name: 'Study Quest',
           description:
-            'Transforme tes révisions en quête : planifie tes séances, gagne de l’XP, monte de niveau et affronte chaque contrôle comme un boss.',
+            'Transforme ce que tu veux devenir en quête : cinq domaines de vie, des cartes à écrire, une épreuve à passer et un personnage qui évolue.',
           lang: 'fr',
           dir: 'ltr',
           start_url: base,
