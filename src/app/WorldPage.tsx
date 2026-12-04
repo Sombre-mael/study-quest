@@ -1,4 +1,4 @@
-import { ArrowRight, Cloud, Compass, Plus, Sparkles, Star, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Cloud, Compass, Pause, Play, Plus, RotateCcw, Share2, Sparkles, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
@@ -7,8 +7,25 @@ import { IconButton } from '../components/IconButton'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
-import { domainOf, goalNotionId, LIFE_DOMAINS, makeGoal, type Goal, type LifeDomainId, type Quest } from '../lib/quest'
+import { longDayLabel } from '../lib/dates'
+import { formatDuration } from '../lib/format'
+import {
+  daysLate,
+  domainOf,
+  goalNotionId,
+  GOAL_STATUS,
+  isOpenGoal,
+  LIFE_DOMAINS,
+  makeGoal,
+  stepProgress,
+  withoutGoal,
+  type Goal,
+  type GoalStatus,
+  type LifeDomainId,
+  type Quest,
+} from '../lib/quest'
 import { Link } from '../lib/router'
+import { shareGoalCard } from '../lib/shareCard'
 import { inkFor } from '../lib/subjects'
 import { deriveWorld, type Attributes, type Notion, type NotionState, type Zone } from '../lib/world'
 import { PageShell } from './PageShell'
@@ -19,9 +36,9 @@ import { PageShell } from './PageShell'
 // Every quest opens its épreuve; nothing here changes the planning screens.
 
 const TILE: Record<NotionState, { bg: string; ink: string; icon: ReactNode; label: string }> = {
-  mastered: { bg: '#ffd166', ink: '#10201f', icon: <Sparkles className="size-7" aria-hidden />, label: 'maîtrisée' },
-  seen: { bg: '#eeebfb', ink: '#10201f', icon: <Star className="size-7" aria-hidden />, label: 'reconnue' },
-  fog: { bg: '#e6e0d0', ink: '#566463', icon: <Cloud className="size-7" aria-hidden />, label: 'brouillard' },
+  mastered: { bg: '#ffd166', ink: '#10201f', icon: <Sparkles className="size-6" aria-hidden />, label: 'maîtrisée' },
+  seen: { bg: '#eeebfb', ink: '#10201f', icon: <Star className="size-6" aria-hidden />, label: 'reconnue' },
+  fog: { bg: '#e6e0d0', ink: '#566463', icon: <Cloud className="size-6" aria-hidden />, label: 'brouillard' },
 }
 
 const QUEST_STATE: Record<NotionState, string> = { fog: 'À ouvrir', seen: 'Avance', mastered: 'Maîtrisée' }
@@ -34,10 +51,7 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
   onSaveQuest: (quest: Quest) => void
 }) {
   const world = useMemo(() => deriveWorld({ items, log, quest }, today), [items, log, quest, today])
-  const terrain = world.zones.find((zone) => zone.origin === 'terrain')
   const domainZones = world.zones.filter((zone) => zone.origin === 'domain')
-  const openDomains = new Set(domainZones.map((zone) => zone.id))
-  const closedDomains = LIFE_DOMAINS.filter((domain) => !openDomains.has(domain.id))
   const goalNotions = useMemo(() => {
     const map = new Map<string, Notion>()
     for (const zone of world.zones) for (const notion of zone.notions) if (notion.goalId) map.set(notion.goalId, notion)
@@ -69,48 +83,13 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-5">
           <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
-          <div className="flex items-baseline justify-between gap-3 px-1">
-            <h2 className="font-display text-[12px] tracking-[0.14em] text-white">TES DOMAINES DE VIE</h2>
-            <span className="text-[12px] text-white/70">
-              {domainZones.length} / {LIFE_DOMAINS.length} ouverts
-            </span>
-          </div>
-          {domainZones.map((zone) => (
-            <ZoneCard key={zone.id} zone={zone} />
-          ))}
-          {domainZones.length === 0 && (
-            <p className="border-2 border-dashed border-white/40 px-3 py-4 text-[13px] text-white/80">
-              Aucun domaine ouvert. Écris un objectif : il ouvrira le domaine qu’il touche.
-            </p>
-          )}
-          {closedDomains.length > 0 && (
-            <section className="border-2 border-white/35 bg-white/5 p-4 text-white/80">
-              <h3 className="font-display text-[10px] tracking-[0.12em] text-white">DOMAINES ENCORE FERMÉS</h3>
-              <ul className="mt-2 grid gap-1.5 text-[12.5px] sm:grid-cols-2">
-                {closedDomains.map((domain) => (
-                  <li key={domain.id} className="flex items-start gap-2">
-                    <span className="mt-1 size-2 shrink-0 border border-[#10201f]" style={{ backgroundColor: domain.color }} aria-hidden />
-                    <span>
-                      <span className="font-semibold text-white">{domain.name}</span> · {domain.purpose}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {terrain && (
-            <div className="mt-2 grid gap-2">
-              <p className="px-1 text-[12.5px] text-white/75">
-                <span className="font-semibold text-white/90">Le terrain.</span> Ce que le planning avait déjà travaillé, hors de tes domaines. Les
-                quêtes, elles, vivent plus haut.
-              </p>
-              <ZoneCard zone={terrain} />
-            </div>
-          )}
+          <DomainMap zones={world.zones} />
+          <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
         </div>
 
         <aside className="grid gap-5">
           <CharacterCard attributes={world.attributes} sum={world.sum} level={world.level} />
+          <ReviewNote />
           <TrialNote plays={world.counts.plays} cards={world.counts.cards} />
         </aside>
       </div>
@@ -128,15 +107,21 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
   const [title, setTitle] = useState('')
   const [identity, setIdentity] = useState('')
   const [domainId, setDomainId] = useState<LifeDomainId>('esprit')
+  const [targetDate, setTargetDate] = useState('')
+  const [nextAction, setNextAction] = useState('')
 
   const add = () => {
     const clean = title.trim()
     if (!clean) return
-    const goal = makeGoal({ title: clean, identity, domainId, date: today })
+    const goal = makeGoal({ title: clean, identity, domainId, date: today, targetDate: targetDate || null, nextAction })
     onSaveQuest({ ...quest, goals: [...quest.goals, goal] })
     setTitle('')
     setIdentity('')
+    setTargetDate('')
+    setNextAction('')
   }
+
+  const openGoals = quest.goals.filter(isOpenGoal)
 
   // Moving a goal moves its quest and its whole history with it: cards and
   // plays follow the goal, never a fixed zone.
@@ -145,49 +130,72 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
     onSaveQuest({ ...quest, goals: quest.goals.map((it) => (it.id === goal.id ? { ...it, domainId: next } : it)) })
   }
 
-  const remove = (goal: Goal) => {
-    const notionId = goalNotionId(goal.id)
-    const memory = { ...quest.memory }
-    delete memory[notionId]
+  // A quest closes into the archive, never into nothing: it can be reopened,
+  // and its cards stay in the save.
+  // The one next step, rewritten in place: no dialog, no second screen.
+  const updateGoal = (goal: Goal, patch: Partial<Goal>) =>
+    onSaveQuest({ ...quest, goals: quest.goals.map((it) => (it.id === goal.id ? { ...it, ...patch } : it)) })
+
+  const setStatus = (goal: Goal, status: GoalStatus) =>
     onSaveQuest({
       ...quest,
-      goals: quest.goals.filter((it) => it.id !== goal.id),
-      cards: quest.cards.filter((card) => card.notionId !== notionId),
-      memory,
+      goals: quest.goals.map((it) => (it.id === goal.id ? { ...it, status, closedAt: status === 'active' ? null : today } : it)),
     })
-  }
 
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-[11px] leading-[1.8]">TES QUÊTES</h2>
         <span className="text-[12px] text-ink-soft">
-          {quest.goals.length} quête{quest.goals.length > 1 ? 's' : ''}
+          {openGoals.length} quête{openGoals.length > 1 ? 's' : ''}
         </span>
       </div>
       <p className="mt-2 max-w-[54ch] text-[13px] text-ink-soft">
-        Écris ce que tu veux devenir et le domaine de vie que ça touche. L’objectif devient une quête : des cartes à écrire, une épreuve à
-        passer, un personnage qui change pour de vrai.
+        Écris ce que tu veux devenir et le domaine de vie que ça touche. L’objectif devient une quête : des paliers à cocher, des cartes à
+        écrire, une épreuve à passer, un personnage qui change pour de vrai.
       </p>
 
-      {quest.goals.length > 0 && (
+      {openGoals.length > 0 && (
         <ul className="mt-4 grid gap-2">
-          {quest.goals.map((goal) => {
+          {openGoals.map((goal) => {
             const notion = notions.get(goal.id)
             const state = notion?.state ?? 'fog'
             const tile = TILE[state]
+            const steps = stepProgress(goal)
+            const paused = goal.status === 'paused'
+            const late = daysLate(goal, today)
             return (
-              <li key={goal.id} className="border-2 border-[#10201f] bg-white p-3 shadow-[2px_2px_0_rgb(16_32_31/0.12)]">
+              <li
+                key={goal.id}
+                className={cx(
+                  'border-2 border-[#10201f] bg-white p-3 shadow-[2px_2px_0_rgb(16_32_31/0.12)]',
+                  paused && 'border-dashed opacity-80',
+                )}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[14.5px] leading-[1.3] font-semibold">{goal.title}</p>
                     {goal.identity && <p className="mt-0.5 text-[12.5px] text-ink-soft">Devenir : {goal.identity}</p>}
                   </div>
-                  <IconButton label={`Retirer la quête « ${goal.title} »`} size="sm" onClick={() => remove(goal)}>
-                    <Trash2 />
-                  </IconButton>
+                  <span className="shrink-0 border-2 border-[#10201f]/20 px-1.5 py-0.5 font-display text-[9px] tracking-[0.06em] text-ink-soft">
+                    {GOAL_STATUS[goal.status]}
+                  </span>
                 </div>
+                <NextActionField goal={goal} onSave={(value) => updateGoal(goal, { nextAction: value })} />
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-ink-soft">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays className="size-3.5" aria-hidden />
+                    <span className="sr-only">Date cible de « {goal.title} »</span>
+                    <input
+                      type="date"
+                      value={goal.targetDate ?? ''}
+                      onChange={(e) => updateGoal(goal, { targetDate: e.target.value || null })}
+                      className="h-8 rounded-[2px] border-2 border-[#10201f] bg-white px-1.5 text-[11.5px] text-ink"
+                    />
+                  </span>
+                  {late !== null && late >= 0 && (
+                    <span className="font-semibold text-[#b91c1c]">{late === 0 ? 'échéance aujourd’hui' : `en retard de ${late} j`}</span>
+                  )}
                   <span className="inline-flex items-center gap-1.5">
                     <span className="size-2 border border-[#10201f]" style={{ backgroundColor: domainOf(goal.domainId).color }} aria-hidden />
                     <span className="sr-only">Domaine de « {goal.title} »</span>
@@ -207,16 +215,38 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
                     <span className="size-2 border border-[#10201f]" style={{ backgroundColor: tile.bg }} aria-hidden />
                     {QUEST_STATE[state]}
                   </span>
+                  {steps.total > 0 && (
+                    <span>
+                      {steps.done} / {steps.total} palier{steps.total > 1 ? 's' : ''}
+                    </span>
+                  )}
                   <span>
                     {notion?.cards.length ?? 0} carte{(notion?.cards.length ?? 0) > 1 ? 's' : ''}
                   </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-1 border-t-2 border-line pt-2">
                   <Link
                     href={`/epreuve/${encodeURIComponent(goalNotionId(goal.id))}`}
-                    className="ml-auto inline-flex min-h-9 items-center gap-1 font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
+                    className="inline-flex min-h-9 items-center gap-1 text-[11.5px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
                   >
                     Ouvrir la quête
                     <ArrowRight className="size-4" aria-hidden />
                   </Link>
+                  <div className="ml-auto flex items-center gap-0.5">
+                    <IconButton
+                      label={paused ? `Reprendre « ${goal.title} »` : `Mettre « ${goal.title} » en pause`}
+                      size="sm"
+                      onClick={() => setStatus(goal, paused ? 'active' : 'paused')}
+                    >
+                      {paused ? <Play /> : <Pause />}
+                    </IconButton>
+                    <IconButton label={`Marquer « ${goal.title} » atteinte`} size="sm" onClick={() => setStatus(goal, 'done')}>
+                      <CheckCircle2 />
+                    </IconButton>
+                    <IconButton label={`Abandonner « ${goal.title} »`} size="sm" onClick={() => setStatus(goal, 'dropped')}>
+                      <Archive />
+                    </IconButton>
+                  </div>
                 </div>
               </li>
             )
@@ -247,6 +277,17 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
             onChange={(e) => setIdentity(e.target.value)}
           />
         </Field>
+        <Field label="Date cible" hint="optionnelle">
+          <Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+        </Field>
+        <Field label="Prochaine action" hint="une ligne">
+          <Input
+            value={nextAction}
+            maxLength={90}
+            placeholder="Écrire trois cartes sur les salutations"
+            onChange={(e) => setNextAction(e.target.value)}
+          />
+        </Field>
         <FieldGroup label="Domaine de vie" hint={domainOf(domainId).purpose}>
           <Segmented
             value={domainId}
@@ -268,46 +309,178 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
   )
 }
 
-function ZoneCard({ zone }: { zone: Zone }) {
+/** Closed quests keep their story: the map forgets them, the archive does not. */
+function ClosedQuests({ quest, onSaveQuest }: { quest: Quest; onSaveQuest: (quest: Quest) => void }) {
+  const closed = quest.goals.filter((goal) => !isOpenGoal(goal))
+  if (closed.length === 0) return null
+
+  const reopen = (goal: Goal) =>
+    onSaveQuest({
+      ...quest,
+      goals: quest.goals.map((it) => (it.id === goal.id ? { ...it, status: 'active', closedAt: null } : it)),
+    })
+
+  return (
+    <section className="on-light mt-2 border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-[11px] leading-[1.8]">QUÊTES CLOSES</h2>
+        <span className="text-[12px] text-ink-soft">{closed.length}</span>
+      </div>
+      <p className="mt-2 max-w-[54ch] text-[13px] text-ink-soft">
+        Elles ont quitté la carte, pas ta mémoire. Rouvre-en une si le chemin n’était pas fini. Une quête atteinte peut sortir en image, seulement si tu la demandes : elle est
+        dessinée sur ton appareil.
+      </p>
+
+      <ul className="mt-4 grid gap-2">
+        {closed.map((goal) => {
+          const notionId = goalNotionId(goal.id)
+          const cards = quest.cards.filter((card) => card.notionId === notionId).length
+          const plays = quest.plays.filter((play) => play.notionId === notionId)
+          const days = new Set(plays.map((play) => play.date))
+          for (const step of goal.steps) if (step.doneAt) days.add(step.doneAt)
+          const minutes = plays.reduce((total, play) => total + play.minutes, 0)
+          const steps = stepProgress(goal)
+          return (
+            <li key={goal.id} className="border-2 border-[#10201f]/20 bg-white p-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[14px] font-semibold">{goal.title}</p>
+                <span className="font-display text-[9px] tracking-[0.06em] text-ink-soft">
+                  {GOAL_STATUS[goal.status]}
+                  {goal.closedAt ? ` · ${longDayLabel(goal.closedAt)}` : ''}
+                </span>
+              </div>
+              {goal.identity && <p className="mt-1 text-[13px] text-ink-soft italic">« {goal.identity} »</p>}
+              <p className="mt-1 text-[12px] text-ink-soft">
+                {cards} carte{cards > 1 ? 's' : ''} · {plays.length} épreuve{plays.length > 1 ? 's' : ''}
+                {steps.total > 0 ? ` · ${steps.done}/${steps.total} paliers` : ''} · {days.size} jour{days.size > 1 ? 's' : ''}
+                {minutes > 0 ? ` · ${formatDuration(minutes)}` : ''}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1 border-t-2 border-line pt-2">
+                <button
+                  type="button"
+                  onClick={() => reopen(goal)}
+                  className="inline-flex min-h-9 items-center gap-1.5 text-[11.5px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
+                >
+                  <RotateCcw className="size-3.5" aria-hidden />
+                  Rouvrir
+                </button>
+                {goal.status === 'done' && <ShareGoalButton goal={goal} quest={quest} />}
+                <div className="ml-auto flex items-center">
+                  <IconButton label={`Supprimer définitivement « ${goal.title} »`} size="sm" onClick={() => onSaveQuest(withoutGoal(quest, goal.id))}>
+                    <Trash2 />
+                  </IconButton>
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** The explicit gesture: a pixel card of an achieved quest, drawn locally. */
+function ShareGoalButton({ goal, quest }: { goal: Goal; quest: Quest }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'shared' | 'downloaded' | 'error'>('idle')
+
+  const run = async () => {
+    if (state === 'busy') return
+    setState('busy')
+    try {
+      const outcome = await shareGoalCard(goal, quest)
+      setState(outcome === 'cancelled' ? 'idle' : outcome)
+    } catch {
+      setState('error')
+    }
+  }
+
+  const label =
+    state === 'busy'
+      ? 'Dessin…'
+      : state === 'shared'
+        ? 'Image partagée'
+        : state === 'downloaded'
+          ? 'Image enregistrée'
+          : state === 'error'
+            ? 'Impossible, réessaie'
+            : 'Partager en image'
+
+  return (
+    <button
+      type="button"
+      onClick={() => void run()}
+      disabled={state === 'busy'}
+      aria-label={`Partager « ${goal.title} » en image`}
+      className="inline-flex min-h-9 items-center gap-1.5 text-[11.5px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4 disabled:opacity-60"
+    >
+      <Share2 className="size-3.5" aria-hidden />
+      {label}
+    </button>
+  )
+}
+
+/** The board: five territories side by side, each quest a case on its ground. */
+function DomainMap({ zones }: { zones: Zone[] }) {
+  const domains = new Map(zones.filter((zone) => zone.origin === 'domain').map((zone) => [zone.id, zone]))
+  const terrain = zones.find((zone) => zone.origin === 'terrain')
+
+  return (
+    <section className="border-2 border-[#10201f] bg-[#0a3833] p-2 shadow-[5px_5px_0_rgb(2_22_20/0.45)] sm:p-3">
+      <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+        <h2 className="font-display text-[12px] tracking-[0.14em] text-white">LE PLATEAU</h2>
+        <span className="text-[12px] text-white/70">
+          {domains.size} / {LIFE_DOMAINS.length} territoires ouverts
+        </span>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {LIFE_DOMAINS.map((domain) => (
+          <DomainTerritory key={domain.id} domain={domain} zone={domains.get(domain.id)} />
+        ))}
+        {terrain && <TerrainStrip zone={terrain} />}
+      </div>
+    </section>
+  )
+}
+
+/** One territory: open with its quest cases, or a closed door in the dark. */
+function DomainTerritory({ domain, zone }: { domain: (typeof LIFE_DOMAINS)[number]; zone?: Zone }) {
   const [open, setOpen] = useState(false)
+  const Icon = subjectIcons[domain.icon]
+
+  if (!zone) {
+    return (
+      <section className="border-2 border-dashed border-white/30 bg-[#062b27]/70 p-3 text-white/70">
+        <div className="flex items-center gap-2">
+          <span className="grid size-7 shrink-0 place-items-center border-2 border-white/25" style={{ backgroundColor: domain.color, opacity: 0.55 }}>
+            <Icon className="size-3.5" aria-hidden />
+          </span>
+          <h3 className="min-w-0 truncate text-[14px] font-semibold text-white/85">{domain.name}</h3>
+          <span className="ml-auto shrink-0 font-display text-[9px] tracking-[0.08em]">FERMÉ</span>
+        </div>
+        <p className="mt-1 text-[11.5px]">{domain.purpose}</p>
+        <p className="mt-2 border-t-2 border-white/15 pt-2 text-[12px] leading-[1.45]">Aucun objectif : ce territoire reste dans le noir.</p>
+      </section>
+    )
+  }
+
   const lit = zone.notions.filter((notion) => notion.state !== 'fog').length
   const shown = open ? zone.notions : zone.notions.slice(0, 6)
   const hidden = Math.max(0, zone.notions.length - 6)
-  const share = zone.notions.length ? lit / zone.notions.length : 0
-  const segments = Math.round(share * 10)
-  const Icon = zone.icon ? subjectIcons[zone.icon as keyof typeof subjectIcons] : Compass
-  const tint = zone.color ?? '#94a3a2'
 
   return (
-    <section className="on-light border-2 border-[#10201f] bg-card p-4 text-ink shadow-card">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center border-2 border-[#10201f]" style={{ backgroundColor: tint }}>
-            <Icon className="size-4" style={{ color: inkFor(tint) }} aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h2 className="truncate text-[16px] font-semibold">{zone.name}</h2>
-            <p className="text-[12.5px] text-ink-soft">
-              {zone.origin === 'domain' ? domainOf(zone.id).purpose : 'ce que le planning a laissé'}
-            </p>
-            <p className="text-[11.5px] text-ink-soft">
-              {zone.origin === 'domain'
-                ? `${zone.notions.length} quête${zone.notions.length > 1 ? 's' : ''} · ${lit} éclairée${lit > 1 ? 's' : ''}`
-                : `${lit} / ${zone.notions.length} éclairées`}
-              {zone.notions.length > lit ? ` · ${zone.notions.length - lit} dans le brouillard` : ''}
-            </p>
-          </div>
-        </div>
-        <span className="font-display text-[11px] text-teal-900">{Math.round(share * 100)}%</span>
+    <section className="on-light border-2 border-[#10201f] bg-card p-3 text-ink shadow-[3px_3px_0_rgb(16_32_31/0.3)]">
+      <div className="flex items-center gap-2">
+        <span className="grid size-7 shrink-0 place-items-center border-2 border-[#10201f]" style={{ backgroundColor: domain.color }}>
+          <Icon className="size-3.5" style={{ color: inkFor(domain.color) }} aria-hidden />
+        </span>
+        <h3 className="min-w-0 truncate text-[14px] font-semibold">{domain.name}</h3>
+        <span className="ml-auto shrink-0 font-display text-[10px] text-teal-900">
+          {lit}/{zone.notions.length}
+        </span>
       </div>
+      <p className="mt-1 text-[11.5px] text-ink-soft">{domain.purpose}</p>
 
-      <div className="mt-3 flex gap-1" aria-hidden>
-        {Array.from({ length: 10 }, (_, i) => (
-          <span key={i} className="h-2 flex-1 border border-[#10201f]/25" style={{ backgroundColor: i < segments ? '#ffd166' : '#ded7c3' }} />
-        ))}
-      </div>
-
-      <ul className="mt-4 grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4">
+      <ul className="mt-2 grid grid-cols-3 gap-x-1.5 gap-y-2.5 border-t-2 border-[#10201f]/12 pt-2">
         {shown.map((notion) => (
           <li key={notion.id}>
             <NotionTile notion={notion} />
@@ -320,9 +493,51 @@ function ZoneCard({ zone }: { zone: Zone }) {
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="mt-3 inline-flex min-h-10 items-center text-[12px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
+          className="mt-2 inline-flex min-h-9 items-center text-[11.5px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
         >
-          {open ? 'Replier les notions' : `Voir les ${hidden} autre${hidden > 1 ? 's' : ''} notion${hidden > 1 ? 's' : ''}`}
+          {open ? 'Replier' : `+ ${hidden} autre${hidden > 1 ? 's' : ''}`}
+        </button>
+      )}
+    </section>
+  )
+}
+
+/** The planner's ground runs under the five territories, as one wide strip. */
+function TerrainStrip({ zone }: { zone: Zone }) {
+  const [open, setOpen] = useState(false)
+  const lit = zone.notions.filter((notion) => notion.state !== 'fog').length
+  const shown = open ? zone.notions : zone.notions.slice(0, 6)
+  const hidden = Math.max(0, zone.notions.length - 6)
+
+  return (
+    <section className="on-light border-2 border-[#10201f] bg-[#f1ead8] p-3 text-ink shadow-[3px_3px_0_rgb(16_32_31/0.3)] sm:col-span-2 xl:col-span-3">
+      <div className="flex items-center gap-2">
+        <span className="grid size-7 shrink-0 place-items-center border-2 border-[#10201f] bg-[#94a3a2]">
+          <Compass className="size-3.5" style={{ color: inkFor('#94a3a2') }} aria-hidden />
+        </span>
+        <h3 className="text-[14px] font-semibold">Ton terrain</h3>
+        <span className="ml-auto font-display text-[10px] text-teal-900">
+          {lit}/{zone.notions.length}
+        </span>
+      </div>
+      <p className="mt-1 text-[11.5px] text-ink-soft">
+        Ce que le planning a travaillé hors de tes objectifs. Les actes restent ; les quêtes vivent dans les territoires au-dessus.
+      </p>
+      <ul className="mt-2 grid grid-cols-3 gap-x-2 gap-y-3 border-t-2 border-[#10201f]/12 pt-2 sm:grid-cols-6">
+        {shown.map((notion) => (
+          <li key={notion.id}>
+            <NotionTile notion={notion} />
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="mt-2 inline-flex min-h-9 items-center text-[11.5px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
+        >
+          {open ? 'Replier' : `+ ${hidden} autre${hidden > 1 ? 's' : ''} notion${hidden > 1 ? 's' : ''}`}
         </button>
       )}
     </section>
@@ -339,7 +554,7 @@ function NotionTile({ notion }: { notion: Notion }) {
       className="group flex flex-col items-center gap-1.5 text-center"
     >
       <span
-        className="grid size-[86px] place-items-center border-2 border-[#10201f] shadow-[2px_2px_0_rgb(16_32_31/0.28)] transition-shadow group-hover:shadow-[4px_4px_0_rgb(16_32_31/0.38)] group-focus-visible:shadow-[4px_4px_0_rgb(16_32_31/0.38)]"
+        className="grid size-[68px] place-items-center border-2 border-[#10201f] shadow-[2px_2px_0_rgb(16_32_31/0.28)] transition-shadow group-hover:shadow-[4px_4px_0_rgb(16_32_31/0.38)] group-focus-visible:shadow-[4px_4px_0_rgb(16_32_31/0.38)]"
         style={{ backgroundColor: tile.bg, color: tile.ink }}
       >
         {tile.icon}
@@ -392,6 +607,56 @@ function CharacterCard({ attributes, sum, level }: { attributes: Attributes; sum
         className="mt-3 inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
       >
         Fiche et titres
+        <ArrowRight className="size-4" aria-hidden />
+      </Link>
+    </section>
+  )
+}
+
+/** The one-line next step: saved as it is typed, no dialog. */
+function NextActionField({ goal, onSave }: { goal: Goal; onSave: (value: string) => void }) {
+  const [value, setValue] = useState(goal.nextAction)
+  const commit = () => {
+    const clean = value.trim()
+    if (clean !== goal.nextAction) onSave(clean)
+  }
+  return (
+    <label className="mt-2 block border-2 border-[#10201f]/15 bg-[#fff8e6] px-2 py-1.5">
+      <span className="font-display text-[9px] tracking-[0.08em] text-ink-soft uppercase">Prochaine action</span>
+      <input
+        value={value}
+        maxLength={90}
+        placeholder="La toute prochaine étape, en une ligne"
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          e.preventDefault()
+          commit()
+          e.currentTarget.blur()
+        }}
+        className="mt-0.5 h-7 w-full bg-transparent text-[13px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-soft"
+      />
+    </label>
+  )
+}
+
+/** The weekly rendezvous: two minutes, one line per quest. */
+function ReviewNote() {
+  return (
+    <section className="on-light border-2 border-[#10201f] bg-card p-4 text-ink shadow-card">
+      <h2 className="font-display text-[11px] leading-[1.8] flex items-center gap-2">
+        <CalendarCheck className="size-3.5" aria-hidden />
+        LA REVUE DE LA SEMAINE
+      </h2>
+      <p className="mt-2 text-[13px] text-ink-soft">
+        Deux minutes, une fois par semaine : chaque quête sur une ligne, et une réponse — ça avance, c’est bloqué, ou ça se repose.
+      </p>
+      <Link
+        href="/revue"
+        className="mt-3 inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
+      >
+        Faire la revue
         <ArrowRight className="size-4" aria-hidden />
       </Link>
     </section>

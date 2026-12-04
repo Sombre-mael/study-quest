@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, ChartColumn, Columns3, Download, Eraser, Map, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, ChartColumn, Columns3, Download, Eraser, Map, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useRef, useState, type ReactElement } from 'react'
 
 import { Segmented } from '../components/Field'
@@ -126,6 +126,7 @@ export function AppHeader({
           items={[
             { label: 'Matières du planning…', icon: <Shapes />, onSelect: () => navigate('/subjects') },
             { label: 'Limite quotidienne et minuteur…', icon: <Settings2 />, onSelect: onSettings },
+            { label: 'Revue de la semaine…', icon: <CalendarCheck />, onSelect: () => navigate('/revue') },
             { label: 'Imprimer cette semaine', icon: <Printer />, onSelect: () => navigate(`/print${anchor ? `?d=${anchor}` : ''}`) },
             { label: 'Guide de style', icon: <Palette />, onSelect: () => navigate('/styleguide') },
             { type: 'separator' },
@@ -134,7 +135,7 @@ export function AppHeader({
             { label: 'Importer une sauvegarde…', icon: <Upload />, onSelect: onImport },
             { type: 'separator' },
             empty
-              ? { label: 'Charger le planning d’exemple', icon: <RotateCcw />, onSelect: onSample }
+              ? { label: 'Charger un monde d’exemple', icon: <RotateCcw />, onSelect: onSample }
               : { label: 'Repartir de zéro', icon: <Eraser />, danger: true, onSelect: onFresh },
           ]}
         />

@@ -7,6 +7,7 @@ import { Field, FieldGroup, Input, Segmented, SubjectPicker } from '../component
 import { durationOptions, type Item } from '../data'
 import { longDayLabel, type ISODate } from '../lib/dates'
 import { formatDuration } from '../lib/format'
+import type { Goal } from '../lib/quest'
 import { useSubjects } from '../lib/subjects'
 
 export type ItemDraft = { mode: 'create'; date: ISODate } | { mode: 'edit'; item: Item }
@@ -14,13 +15,16 @@ export type ItemDraft = { mode: 'create'; date: ISODate } | { mode: 'edit'; item
 /** Create or edit one session, or edit a test. */
 export function ItemDialog({
   draft,
+  goals,
   onClose,
   onSave,
   onDelete,
 }: {
   draft: ItemDraft | null
+  /** Open objectives the session can serve. Empty hides the picker. */
+  goals: Goal[]
   onClose: () => void
-  onSave: (values: Pick<Item, 'subject' | 'title' | 'subtitle' | 'minutes' | 'date'>, draft: ItemDraft) => void
+  onSave: (values: Pick<Item, 'subject' | 'goalId' | 'title' | 'subtitle' | 'minutes' | 'date'>, draft: ItemDraft) => void
   onDelete: (item: Item) => void
 }) {
   const editing = draft?.mode === 'edit' ? draft.item : null
@@ -31,6 +35,7 @@ export function ItemDialog({
   const [subtitle, setSubtitle] = useState('')
   const [minutes, setMinutes] = useState(30)
   const [date, setDate] = useState('')
+  const [goalId, setGoalId] = useState('')
 
   useEffect(() => {
     if (!draft) return
@@ -40,6 +45,7 @@ export function ItemDialog({
     setSubtitle(it?.subtitle ?? '')
     setMinutes(it?.minutes || 30)
     setDate(it?.date ?? (draft.mode === 'create' ? draft.date : ''))
+    setGoalId(it?.goalId ?? '')
     // Reset only when a new draft opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft])
@@ -47,7 +53,17 @@ export function ItemDialog({
   const save = () => {
     if (!draft) return
     const fallback = isTest ? `Contrôle de ${get(subject).name}` : `Révision de ${get(subject).name}`
-    onSave({ subject, title: title.trim() || fallback, subtitle: subtitle.trim() || undefined, minutes: isTest ? 0 : minutes, date }, draft)
+    onSave(
+      {
+        subject,
+        goalId: isTest ? undefined : goalId || undefined,
+        title: title.trim() || fallback,
+        subtitle: subtitle.trim() || undefined,
+        minutes: isTest ? 0 : minutes,
+        date,
+      },
+      draft,
+    )
   }
 
   const options = durationOptions.includes(minutes) ? durationOptions : [...durationOptions, minutes].sort((a, b) => a - b)
@@ -94,6 +110,22 @@ export function ItemDialog({
             <FieldGroup label="Durée" hint={formatDuration(minutes)}>
               <Segmented name="Durée" value={minutes} options={options} onChange={setMinutes} format={(v) => (v < 60 ? `${v} min` : formatDuration(v))} />
             </FieldGroup>
+            {goals.length > 0 && (
+              <Field label="Objectif" hint="Facultatif">
+                <select
+                  value={goalId}
+                  onChange={(e) => setGoalId(e.target.value)}
+                  className="h-11 w-full rounded-[2px] border-2 border-[#10201f] bg-white px-2 text-[14px] text-ink"
+                >
+                  <option value="">Aucune — cette séance va au terrain</option>
+                  {goals.map((goal) => (
+                    <option key={goal.id} value={goal.id}>
+                      {goal.title}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
           </>
         )}
         <Field label="Jour">

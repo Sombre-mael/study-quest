@@ -8,14 +8,14 @@ import { Link } from '../lib/router'
 
 /**
  * The level strap in the header: level, rank, XP towards the next level and
- * the streak. Phones get a compact level chip; the whole thing opens the quest
+ * the streak. Phones get a compact level chip; the whole thing opens the game
  * log, where the numbers are spelled out.
  */
 export function GameHud({ game }: { game: GameState }) {
   const { level, streak } = game
   const shields = game.shields.available
   const gel = `${shields} gel${shields > 1 ? 's' : ''} de série`
-  const label = `Niveau ${level.level}, ${level.rank}. ${level.into} XP sur ${level.span} avant le niveau ${level.level + 1}. Série de ${streak.days} jours. ${gel}. Objectif du jour : ${game.goal.minutes} minutes sur ${game.goal.target}${game.chest.available ? ', coffre à ouvrir' : ''}. Ouvrir le journal de quêtes.`
+  const label = `Niveau ${level.level}, ${level.rank}. ${level.into} XP sur ${level.span} avant le niveau ${level.level + 1}. Série de ${streak.days} jours. ${gel}. Objectif du jour : ${game.goal.minutes} minutes sur ${game.goal.target}${game.chest.available ? ', coffre à ouvrir' : ''}. Ouvrir le journal de jeu.`
   return (
     <>
       <Link

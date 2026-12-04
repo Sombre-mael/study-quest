@@ -1,0 +1,177 @@
+import { useEffect } from 'react'
+
+import type { Item, LogEntry, Settings } from '../data'
+import { diffDays, type ISODate } from './dates'
+import { goalNotionId, isOpenGoal, type Goal, type Quest } from './quest'
+
+// A quest that sleeps should be able to say so, once, in a soft voice. This is
+// a LOCAL notification: the browser draws it, nothing leaves the phone. It only
+// ever runs after the weekly review exists, because a reminder without a
+// rendezvous is nagging.
+
+/** Days without a single act before a quest counts as asleep. */
+export const DORMANT_DAYS = 12
+/** The same quest is never mentioned twice within a week. */
+const REPEAT_AFTER_DAYS = 7
+/** One reminder a day, whatever the number of sleeping quests. */
+const KEY = 'study-planner:dormant-reminded'
+
+export type DormantQuest = { goal: Goal; days: number }
+
+/** The last day the player touched a quest: an act, a palier, a card, a review. */
+export function lastQuestActivity(goal: Goal, quest: Quest, items: Item[], log: LogEntry[]): ISODate | null {
+  const notionId = goalNotionId(goal.id)
+  const itemIds = new Set(items.filter((item) => item.goalId === goal.id).map((item) => item.id))
+  let last: ISODate | null = goal.createdAt || null
+  const touch = (date: string | null | undefined) => {
+    if (date && (!last || date > last)) last = date
+  }
+
+  for (const step of goal.steps) touch(step.doneAt)
+  for (const card of quest.cards) if (card.notionId === notionId) touch(card.createdAt)
+  for (const play of quest.plays) if (play.notionId === notionId) touch(play.date)
+  for (const entry of log) if (entry.itemId && itemIds.has(entry.itemId)) touch(entry.date)
+  touch(quest.reviews[goal.id]?.date)
+
+  return last
+}
+
+/**
+ * Open, active quests that have not moved for `DORMANT_DAYS`. A paused quest is
+ * resting on purpose, so it is left alone.
+ */
+export function dormantQuests(quest: Quest, items: Item[], log: LogEntry[], today: ISODate): DormantQuest[] {
+  return quest.goals
+    .filter((goal) => isOpenGoal(goal) && goal.status === 'active')
+    .map((goal) => {
+      const last = lastQuestActivity(goal, quest, items, log)
+      // A quest written today is asleep for zero days, not for ever.
+      const since = last ?? goal.createdAt ?? today
+      return { goal, days: Math.max(0, diffDays(today, since)) }
+    })
+    .filter((entry) => entry.days >= DORMANT_DAYS)
+    .sort((a, b) => b.days - a.days)
+}
+
+type ReminderLog = { date: ISODate | null; goals: Record<string, ISODate> }
+
+function readLog(): ReminderLog {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return { date: null, goals: {} }
+    const parsed = JSON.parse(raw) as Partial<ReminderLog>
+    return {
+      date: typeof parsed.date === 'string' ? parsed.date : null,
+      goals: parsed.goals && typeof parsed.goals === 'object' ? (parsed.goals as Record<string, ISODate>) : {},
+    }
+  } catch {
+    return { date: null, goals: {} }
+  }
+}
+
+function writeLog(value: ReminderLog) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(value))
+  } catch {
+    // Storage blocked: the reminder may repeat later, which is harmless.
+  }
+}
+
+/** True when the browser can actually draw a notification right now. */
+export function notificationsReady(): boolean {
+  return typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted'
+}
+
+function iconUrl() {
+  return `${import.meta.env.BASE_URL}pwa-192-v2.png`
+}
+
+async function notify(title: string, body: string) {
+  const options: NotificationOptions = { body, icon: iconUrl(), tag: 'quest-endormie', lang: 'fr' }
+  // The service worker's notification survives the tab being in the
+  // background on Android, where the constructor is not available at all.
+  if ('serviceWorker' in navigator) {
+    try {
+      const registration = await navigator.serviceWorker.getRegistration()
+      if (registration) {
+        await registration.showNotification(title, options)
+        return
+      }
+    } catch {
+      // Fall through to the page's own notification.
+    }
+  }
+  try {
+    const notification = new Notification(title, options)
+    notification.onclick = () => {
+      window.focus()
+      notification.close()
+    }
+  } catch {
+    // No way to draw it: silence is better than an error inside the app.
+  }
+}
+
+/**
+ * Reminds at most once a day, and about one quest, when at least one has been
+ * silent for twelve days. Returns the quest it spoke about, or null.
+ */
+export function maybeRemind(input: {
+  quest: Quest
+  items: Item[]
+  log: LogEntry[]
+  settings: Settings
+  today: ISODate
+}): DormantQuest | null {
+  const { quest, items, log, settings, today } = input
+  if (!settings.remindDormant || !notificationsReady()) return null
+
+  const dormant = dormantQuests(quest, items, log, today)
+  if (dormant.length === 0) return null
+
+  const seen = readLog()
+  if (seen.date === today) return null
+
+  const eligible = dormant.find((entry) => {
+    const last = seen.goals[entry.goal.id]
+    return !last || diffDays(today, last) >= REPEAT_AFTER_DAYS
+  })
+  if (!eligible) return null
+
+  writeLog({ date: today, goals: { ...seen.goals, [eligible.goal.id]: today } })
+  void notify('Ta quête dort', `« ${eligible.goal.title} » n’a pas bougé depuis ${eligible.days} jours.`)
+  return eligible
+}
+
+/**
+ * Runs the check when the app opens and whenever it comes back to the front.
+ * A closed app gets no reminder: there is no server, by design.
+ */
+export function useDormantReminder(input: {
+  quest: Quest
+  items: Item[]
+  log: LogEntry[]
+  settings: Settings
+  today: ISODate
+}) {
+  const { quest, items, log, settings, today } = input
+  const enabled = settings.remindDormant
+
+  useEffect(() => {
+    if (!enabled) return
+    let alive = true
+    const run = () => {
+      if (!alive) return
+      maybeRemind({ quest, items, log, settings, today })
+    }
+    run()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') run()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      alive = false
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [enabled, quest, items, log, settings, today])
+}

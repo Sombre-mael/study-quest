@@ -1,6 +1,6 @@
 import type { Item, LogEntry } from '../data'
 import { addDays, type ISODate } from './dates'
-import { DEFAULT_DOMAIN_ID, LIFE_DOMAINS, goalIdFromNotion, goalNotionId, type Card, type Play, type Quest, type QuizResult } from './quest'
+import { DEFAULT_DOMAIN_ID, LIFE_DOMAINS, goalIdFromNotion, goalNotionId, isOpenGoal, type Card, type Play, type Quest, type QuizResult } from './quest'
 
 // The v2 world. Its zones are LIFE DOMAINS, not school subjects: a goal picks
 // the part of life it belongs to, and the map is the shape of that life. The
@@ -95,7 +95,7 @@ export type Acte = {
   date: ISODate
   minutes: number
   title: string | null
-  source: 'planner' | 'epreuve'
+  source: 'planner' | 'epreuve' | 'palier'
 }
 
 export type Attributes = {
@@ -124,6 +124,8 @@ export type World = {
     minutes: number
     days: number
     goals: number
+    /** Quests closed (achieved or abandoned): archived, off the map. */
+    goalsClosed: number
     cards: number
     plays: number
   }
@@ -157,9 +159,11 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
   }
 
   // Objectives are the quests the world is made of. Each one sits in the
-  // domain it chose.
+  // domain it chose, until it is closed: an archived quest keeps its cards in
+  // the save, not on the map.
   const goals = input.quest?.goals ?? []
-  const goalById = new Map(goals.map((goal) => [goal.id, goal]))
+  const openGoals = goals.filter(isOpenGoal)
+  const goalById = new Map(openGoals.map((goal) => [goal.id, goal]))
 
   /** The zone of a domain. Reading a save already validated the id. */
   const domainZone = (id: string): Zone => zones.get(id) ?? zones.get(DEFAULT_DOMAIN_ID)!
@@ -207,11 +211,14 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
     const item = entry.itemId ? itemById.get(entry.itemId) : undefined
     // Sitting a test is not study time.
     if (item?.kind === 'test') continue
-    const zone = terrainZone()
+    // A session can serve a quest: its act lands on the goal, never on the
+    // ground. A session of a closed quest leaves the map with it.
+    const goal = item?.goalId ? goalById.get(item.goalId) : undefined
+    if (item?.goalId && !goal) continue
     acts.push({
       id: `log:${entry.id}`,
-      zoneId: zone.id,
-      notionId: null,
+      zoneId: goal ? zoneForNotion(goalNotionId(goal.id)).id : terrainZone().id,
+      notionId: goal ? goalNotionId(goal.id) : null,
       date: entry.date,
       minutes: entry.minutes,
       title: item && isUsefulTitle(item.title) ? item.title.trim() : null,
@@ -226,11 +233,12 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
     if (loggedItems.has(item.id) || item.date > today) continue
     const minutes = Math.max(0, item.minutes)
     if (minutes <= 0) continue
-    const zone = terrainZone()
+    const goal = item.goalId ? goalById.get(item.goalId) : undefined
+    if (item.goalId && !goal) continue
     acts.push({
       id: `done:${item.id}`,
-      zoneId: zone.id,
-      notionId: null,
+      zoneId: goal ? zoneForNotion(goalNotionId(goal.id)).id : terrainZone().id,
+      notionId: goal ? goalNotionId(goal.id) : null,
       date: item.date,
       minutes,
       title: isUsefulTitle(item.title) ? item.title.trim() : null,
@@ -241,6 +249,7 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
   // What the épreuve wrote: one act per run, already named.
   for (const play of input.quest?.plays ?? []) {
     if (play.minutes <= 0 || play.date > today) continue
+    if (retiredGoal(play.notionId)) continue
     acts.push({
       id: `play:${play.id}`,
       zoneId: zoneForNotion(play.notionId).id,
@@ -250,6 +259,23 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
       title: null,
       source: 'epreuve',
     })
+  }
+
+  // A ticked palier is real work too: it counts as an act, without minutes,
+  // so a quest can move before it has a single card.
+  for (const goal of openGoals) {
+    for (const step of goal.steps) {
+      if (!step.doneAt || step.doneAt > today) continue
+      acts.push({
+        id: `step:${step.id}`,
+        zoneId: zoneForNotion(goalNotionId(goal.id)).id,
+        notionId: goalNotionId(goal.id),
+        date: step.doneAt,
+        minutes: 0,
+        title: step.title,
+        source: 'palier',
+      })
+    }
   }
 
   acts.sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date.localeCompare(b.date)))
@@ -280,14 +306,14 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
 
   // One quest per objective, in the domain it chose, with no acts behind it
   // yet: the fog is the whole point. Cards and épreuves will fill it in.
-  for (const goal of goals) ensureNotion(domainZone(goal.domainId), goal.title, goalNotionId(goal.id), goal.id)
+  for (const goal of openGoals) ensureNotion(domainZone(goal.domainId), goal.title, goalNotionId(goal.id), goal.id)
 
   type Group = { zone: Zone; title: string; dates: Set<ISODate>; minutes: number; acts: number }
   const groups = new Map<string, Group>()
   const keyOf = (zoneId: string, title: string) => `${zoneId}::${normalizeTitle(title)}`
 
   for (const act of acts) {
-    if (!act.title) continue
+    if (!act.title || act.notionId) continue
     const key = keyOf(act.zoneId, act.title)
     let group = groups.get(key)
     if (!group) {
@@ -338,7 +364,7 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
   }
 
   for (const act of acts) {
-    if (!act.title) continue
+    if (!act.title || act.notionId) continue
     act.notionId = notionIdByKey.get(keyOf(act.zoneId, act.title)) ?? null
   }
 
@@ -349,15 +375,26 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
     if (item.kind !== 'session' || item.done) continue
     if (item.date <= today || item.date > horizon) continue
     if (!isUsefulTitle(item.title)) continue
+    // A session planned for a quest is not a place on the ground: the quest
+    // already holds it, and its title is the quest's own name.
+    if (item.goalId && goalById.has(item.goalId)) continue
     ensureNotion(terrainZone(), item.title.trim())
   }
 
+  const memory = input.quest?.memory ?? {}
   for (const notion of byId.values()) {
     const own = acts.filter((act) => act.notionId === notion.id)
     notion.acts = own.length
     notion.minutes = own.reduce((total, act) => total + act.minutes, 0)
     notion.cards = cardsByNotion.get(notion.id) ?? []
     notion.lastResult = lastPlayByNotion.get(notion.id)?.result ?? null
+    // Work really done on a quest (a session, a palier) is proof it is no
+    // longer unborn, even before the first épreuve.
+    if (notion.goalId && notion.state === 'fog' && !memory[notion.id] && own.length > 0) {
+      notion.state = 'seen'
+      notion.interval = 2
+      notion.lastSeen = own[own.length - 1]?.date ?? today
+    }
   }
 
   // The épreuve's memory wins over what the old acts suggest. Forgetting is
@@ -365,7 +402,6 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
   // last encounter becomes today (rules §6). Notions the épreuve has never
   // touched keep the interval their history implies, so a migration day does
   // not blank the whole map.
-  const memory = input.quest?.memory ?? {}
   for (const notion of byId.values()) {
     const record = memory[notion.id]
     if (!record) continue
@@ -460,11 +496,12 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
       acts: acts.length,
       minutes,
       days: days.length,
-      goals: goals.length,
+      goals: openGoals.length,
+      goalsClosed: goals.length - openGoals.length,
       cards: input.quest?.cards.length ?? 0,
       plays: input.quest?.plays.length ?? 0,
     },
     firstDay: days[0] ?? null,
-    started: acts.length > 0 || goals.length > 0,
+    started: acts.length > 0 || openGoals.length > 0,
   }
 }

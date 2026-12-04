@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 
 import { addDays, type ISODate } from './lib/dates'
+import { goalNotionId, type Card, type Goal, type Quest } from './lib/quest'
 
 // Every string, subject, option and seed card in the app lives here. Start editing here.
 
@@ -38,22 +39,22 @@ export const copy = {
   planIntro: 'Choisis la matière et la date du contrôle. On répartit les séances de révision sur les jours qui précèdent.',
   planConfirm: 'Ajouter au planning',
   addSession: 'Ajouter une séance',
-  resetDemo: 'Revenir au planning d’exemple',
+  resetDemo: 'Revenir au monde d’exemple',
   emptyDay: 'Rien de prévu',
   onboardingTitle: 'Ton monde attend son premier objectif',
-  onboardingBody: 'Écris ce que tu veux devenir : l’app en fait une quête, avec ses cartes à écrire et son épreuve à passer. Le planning de séances reste là, en soutien, quand tu en as besoin.',
+  onboardingBody: 'Un corps, un esprit, un lien : écris ce que tu veux devenir, et l’app en fait une quête — des cartes à écrire, une épreuve à passer, un personnage qui change. Le planning de séances reste là, en soutien, quand une échéance l’exige.',
   statsTitle: 'Progression',
   statsIntro: 'Où en sont tes révisions.',
-  questsTitle: 'Journal de quêtes',
-  questsIntro: 'Monte de niveau, boucle les quêtes du jour, collectionne les badges et suis ce que tu deviens.',
+  questsTitle: 'Journal de jeu',
+  questsIntro: 'Tes défis du jour, tes boss et tes badges. Les quêtes, elles, vivent dans tes objectifs.',
   subjectsTitle: 'Matières du planning',
   subjectsIntro: 'Elles colorent les séances et l’historique. Les objectifs, eux, vivent dans le monde : ici, tu ne règles que les étiquettes du planning.',
   styleguideTitle: 'Guide de style',
 }
 
 /**
- * A brand-new visitor opens on an empty planner and the onboarding panel; the
- * sample plan stays one click away ("Charger le planning d'exemple").
+ * A brand-new visitor opens on an empty world and its onboarding panel; the
+ * sample world stays one click away ("Charger un monde d'exemple").
  * Set this to true to fill first visits with demo cards again.
  */
 export const seedForNewUsers = false
@@ -129,6 +130,8 @@ export type Item = {
   id: string
   kind: 'session' | 'test'
   subject: string
+  /** Sessions can serve a quest: the act lands on this goal, not the terrain. */
+  goalId?: string
   title: string
   subtitle?: string
   /** Sessions only. Tests do not count towards a day's total. */
@@ -160,9 +163,11 @@ export type Settings = {
   dailyGoal: number
   focusMinutes: number
   breakMinutes: number
+  /** A local notification when a quest has slept for days. Off until asked. */
+  remindDormant: boolean
 }
 
-export const defaultSettings: Settings = { dailyLimit: 120, dailyGoal: 30, focusMinutes: 25, breakMinutes: 5 }
+export const defaultSettings: Settings = { dailyLimit: 120, dailyGoal: 30, focusMinutes: 25, breakMinutes: 5, remindDormant: false }
 
 export const dailyLimitOptions = [0, 60, 90, 120, 180, 240]
 export const dailyGoalOptions = [10, 15, 20, 30, 45, 60]
@@ -184,25 +189,25 @@ export const techniques = {
 export const durationOptions = [15, 20, 30, 45, 60, 90]
 export const totalOptions = [60, 120, 180, 240, 300, 360]
 
-/** The sample plan, laid out around today (the reference shows today as Wed 11). */
+const SEED_CORPS = 'seed-goal-corps'
+const SEED_ESPRIT = 'seed-goal-esprit'
+const SEED_LIENS = 'seed-goal-liens'
+
+/**
+ * The sample world, laid out around today: one quest per domain the app
+ * promises (a body, a mind, a link). The planner keeps only the sessions that
+ * serve them, plus one test, so a loaded sample reads as a life and not a
+ * timetable.
+ */
 export function seedItems(today: ISODate): Item[] {
   const d = (n: number) => addDays(today, n)
-  const testId = 'seed-chem-test'
   const rows: Array<Omit<Item, 'order'>> = [
-    { id: 'seed-1', kind: 'session', subject: 'biology', title: 'Photosynthèse', subtitle: 'Cycle de Calvin', minutes: 40, date: d(-2) },
-    { id: 'seed-2', kind: 'session', subject: 'languages', title: 'Vocabulaire espagnol', subtitle: 'Unité 4 — les voyages', minutes: 20, date: d(-2) },
-    { id: 'seed-3', kind: 'session', subject: 'chemistry', title: 'Équations chimiques', minutes: 30, date: d(-1), testId },
-    { id: 'seed-4', kind: 'session', subject: 'maths', title: 'Annale de maths', subtitle: 'Sujet 2023, chrono', minutes: 60, date: d(0) },
-    { id: 'seed-5', kind: 'session', subject: 'english', title: 'Fiches de vocabulaire', minutes: 20, date: d(0) },
-    { id: 'seed-6', kind: 'session', subject: 'history', title: 'Plan de dissertation', subtitle: 'Causes de la Grande Guerre — trois points', minutes: 90, date: d(1) },
-    { id: 'seed-7', kind: 'session', subject: 'biology', title: 'Révision de biologie', minutes: 45, date: d(2) },
-    { id: testId, kind: 'test', subject: 'chemistry', title: 'Contrôle de chimie', minutes: 0, date: d(2), target: 150 },
-    { id: 'seed-8', kind: 'session', subject: 'physics', title: 'Exercices sur les forces', subtitle: 'Exercices 1 à 12', minutes: 30, date: d(3) },
-    { id: 'seed-9', kind: 'session', subject: 'geography', title: 'Étude de cas : les fleuves', minutes: 25, date: d(4) },
-    { id: 'seed-10', kind: 'session', subject: 'maths', title: 'Fiches de maths', subtitle: 'Identités trigonométriques', minutes: 20, date: d(5) },
-    { id: 'seed-11', kind: 'test', subject: 'maths', title: 'Contrôle de maths', minutes: 0, date: d(6), target: 240 },
-    { id: 'seed-12', kind: 'session', subject: 'history', title: 'Analyse de documents', subtitle: 'Affiches de propagande', minutes: 45, date: d(8) },
-    { id: 'seed-13', kind: 'test', subject: 'history', title: 'Examen blanc d’histoire', minutes: 0, date: d(12), target: 240 },
+    { id: 'seed-1', kind: 'session', subject: 'languages', goalId: SEED_ESPRIT, title: 'Cartes d’espagnol', subtitle: 'Salutations et présentations', minutes: 20, date: d(-2), done: true },
+    { id: 'seed-2', kind: 'session', subject: 'biology', goalId: SEED_CORPS, title: 'Footing au parc', subtitle: '15 minutes sans pause', minutes: 25, date: d(-1), done: true },
+    { id: 'seed-3', kind: 'session', subject: 'languages', goalId: SEED_ESPRIT, title: 'Conversation avec Léa', minutes: 20, date: d(1) },
+    { id: 'seed-4', kind: 'session', subject: 'biology', goalId: SEED_CORPS, title: 'Footing au parc', subtitle: '20 minutes, sans chrono', minutes: 30, date: d(2) },
+    { id: 'seed-5', kind: 'session', subject: 'maths', title: 'Annale de maths', subtitle: 'Sujet 2023, chrono', minutes: 45, date: d(4) },
+    { id: 'seed-6', kind: 'test', subject: 'maths', title: 'Contrôle de maths', minutes: 0, date: d(6), target: 180 },
   ]
   const perDay = new Map<string, number>()
   return rows.map((r) => {
@@ -213,19 +218,120 @@ export function seedItems(today: ISODate): Item[] {
 }
 
 /**
- * Study already done before today, so the progress page has a streak and a
- * chart on the first visit. It is history only: no cards on the board.
+ * Study already done before today, so the world and the progress page have
+ * acts on the first visit. The two sessions tied to a goal feed that quest;
+ * the rest are the planner's own ground.
  */
 export function seedLog(today: ISODate): LogEntry[] {
-  const rows: Array<[number, string, number]> = [
-    [-1, 'chemistry', 35], [-1, 'maths', 25],
-    [-2, 'biology', 40], [-2, 'languages', 20],
-    [-3, 'chemistry', 30], [-3, 'history', 45],
-    [-4, 'maths', 50],
-    [-5, 'english', 30], [-5, 'chemistry', 25],
-    [-6, 'physics', 30],
-    [-7, 'maths', 25], [-7, 'history', 30],
-    [-9, 'biology', 30], [-11, 'maths', 40], [-12, 'chemistry', 20], [-15, 'geography', 25],
+  const d = (n: number) => addDays(today, n)
+  return [
+    { id: 'seed-log-1', date: d(-2), subject: 'languages', minutes: 20, itemId: 'seed-1', source: 'done' },
+    { id: 'seed-log-2', date: d(-1), subject: 'biology', minutes: 25, itemId: 'seed-2', source: 'done' },
+    { id: 'seed-log-3', date: d(-3), subject: 'maths', minutes: 40, source: 'focus' },
+    { id: 'seed-log-4', date: d(-5), subject: 'english', minutes: 30, source: 'focus' },
+    { id: 'seed-log-5', date: d(-7), subject: 'chemistry', minutes: 25, source: 'focus' },
   ]
-  return rows.map(([n, subject, minutes], i) => ({ id: `seed-log-${i}`, date: addDays(today, n), subject, minutes, source: 'focus' }))
+}
+
+/** Three quests, one per domain, each already holding a next step and a past. */
+export function seedQuest(today: ISODate): Quest {
+  const d = (n: number) => addDays(today, n)
+  const esprit = goalNotionId(SEED_ESPRIT)
+
+  const goals: Goal[] = [
+    {
+      id: SEED_CORPS,
+      title: 'Courir 30 minutes sans m’arrêter',
+      identity: 'quelqu’un qui tient parole',
+      domainId: 'corps',
+      createdAt: d(-12),
+      targetDate: d(28),
+      nextAction: 'Sortir jeudi, 20 minutes, sans chrono',
+      steps: [
+        { id: 'seed-step-1', title: 'Écrire un plan de quatre semaines', doneAt: d(-9) },
+        { id: 'seed-step-2', title: 'Courir 15 minutes sans pause', doneAt: d(-1) },
+        { id: 'seed-step-3', title: 'Courir 30 minutes sans pause', doneAt: null },
+      ],
+      status: 'active',
+      closedAt: null,
+    },
+    {
+      id: SEED_ESPRIT,
+      title: 'Tenir une conversation en espagnol',
+      identity: 'quelqu’un qui ose parler, même mal',
+      domainId: 'esprit',
+      createdAt: d(-20),
+      targetDate: d(45),
+      nextAction: 'Écrire trois cartes sur les salutations',
+      steps: [
+        { id: 'seed-step-4', title: 'Choisir 300 mots utiles', doneAt: d(-14) },
+        { id: 'seed-step-5', title: 'Tenir cinq minutes avec un ami', doneAt: null },
+      ],
+      status: 'active',
+      closedAt: null,
+    },
+    {
+      id: SEED_LIENS,
+      title: 'Appeler ma sœur chaque dimanche',
+      identity: 'quelqu’un qui est là',
+      domainId: 'liens',
+      createdAt: d(-6),
+      targetDate: d(56),
+      nextAction: 'Noter un rappel pour dimanche',
+      steps: [{ id: 'seed-step-6', title: 'Un premier appel, sans excuse', doneAt: d(-6) }],
+      status: 'active',
+      closedAt: null,
+    },
+  ]
+
+  const cards: Card[] = [
+    {
+      id: 'seed-card-1',
+      notionId: esprit,
+      title: goals[1]!.title,
+      question: '« Bonjour, comment tu t’appelles ? »',
+      answer: 'Hola, ¿cómo te llamas?',
+      createdAt: d(-10),
+    },
+    {
+      id: 'seed-card-2',
+      notionId: esprit,
+      title: goals[1]!.title,
+      question: '« Je m’appelle Marco, et toi ? »',
+      answer: 'Me llamo Marco, ¿y tú?',
+      createdAt: d(-8),
+    },
+    {
+      id: 'seed-card-3',
+      notionId: esprit,
+      title: goals[1]!.title,
+      question: '« Je voudrais un café, s’il te plaît. »',
+      answer: 'Quisiera un café, por favor.',
+      createdAt: d(-4),
+    },
+  ]
+
+  return {
+    goals,
+    cards,
+    plays: [
+      {
+        id: 'seed-play-1',
+        date: d(-3),
+        notionId: esprit,
+        title: goals[1]!.title,
+        minutes: 4,
+        correct: 4,
+        total: 5,
+        result: 'win',
+      },
+    ],
+    // The body was reviewed in this week's rendezvous; the mind is up next.
+    reviews: { [SEED_CORPS]: { date: today, verdict: 'advancing' } },
+    memory: {
+      [esprit]: { state: 'seen', interval: 4.4, lastSeen: d(-3), audace: 6, lastAudace: d(-3) },
+    },
+    aspirations: ['Apprendre sans me presser.', 'Être quelqu’un qui ose parler.', 'Garder du temps pour ceux que j’aime.'],
+    emblem: 'star',
+  }
 }

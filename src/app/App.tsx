@@ -12,6 +12,8 @@ import { formatDuration, uid } from '../lib/format'
 import { gameState, rollChest, warmUpSubjects, XP_PER_TICK } from '../lib/game'
 import { readiness, rebalance } from '../lib/insights'
 import type { Plan } from '../lib/plan'
+import { isOpenGoal } from '../lib/quest'
+import { useDormantReminder } from '../lib/reminder'
 import { navigate, useRoute } from '../lib/router'
 import { useStoragePersistence } from '../lib/storage'
 import { emptyState, sampleState, usePlanner, type State } from '../lib/store'
@@ -42,6 +44,7 @@ import { SubjectDialog, type SubjectDraft } from './SubjectDialog'
 import { SubjectsPage } from './SubjectsPage'
 import { TrialPage } from './TrialPage'
 import { WeekView } from './WeekView'
+import { WeeklyReviewPage } from './WeeklyReviewPage'
 import { WorldPage } from './WorldPage'
 
 // The style guide is documentation, so it loads only when visited.
@@ -142,6 +145,9 @@ export function App() {
   const dismissToast = useCallback(() => setToast(null), [])
   // The épreuve writes its whole slice at once; the planner is never touched.
   const saveQuest = useCallback((next: State['quest']) => dispatch({ type: 'quest.replace', quest: next }), [dispatch])
+
+  // A sleeping quest may speak once, in the browser's own notification tray.
+  useDormantReminder({ quest, items, log, settings, today })
 
   // A backup is the whole planner in one file: the only way to move it to
   // another phone or get it back after a browser cleared its storage.
@@ -268,7 +274,7 @@ export function App() {
     const snapshot = state
     dispatch({ type: 'replace', state: { ...sampleState(today), settings } })
     setPlanOpen(false)
-    notify('Planning d’exemple chargé', snapshot)
+    notify('Monde d’exemple chargé', snapshot)
   }
   const startFresh = () => {
     const snapshot = state
@@ -295,7 +301,7 @@ export function App() {
           <ViewSwitcher view={view} name="Vue du planning (mobile)" anchor={anchor} />
         </div>
         {empty ? (
-          <Onboarding onPlan={openPlan} onAddToday={() => setDraft({ mode: 'create', date: today })} onSample={loadSample} />
+          <Onboarding onPlan={openPlan} onSample={loadSample} />
         ) : view === 'week' ? (
           <WeekView
             items={items}
@@ -341,6 +347,12 @@ export function App() {
     page = (
       <main id="main" className="relative z-10 flex flex-1 flex-col">
         <WorldPage items={items} log={log} quest={quest} today={today} onSaveQuest={saveQuest} />
+      </main>
+    )
+  } else if (path === '/revue') {
+    page = (
+      <main id="main" className="relative z-10 flex flex-1 flex-col">
+        <WeeklyReviewPage items={items} log={log} quest={quest} today={today} onSaveQuest={saveQuest} />
       </main>
     )
   } else if (path === '/personnage') {
@@ -491,6 +503,7 @@ export function App() {
 
         <ItemDialog
           draft={draft}
+          goals={quest.goals.filter(isOpenGoal)}
           onClose={() => setDraft(null)}
           onDelete={(item) => {
             setDraft(null)
@@ -498,7 +511,7 @@ export function App() {
           }}
           onSave={(values, d) => {
             if (d.mode === 'create') {
-              dispatch({ type: 'add', items: [{ id: uid(), kind: 'session', order: 0, ...values }] })
+              dispatch({ type: 'add', items: [{ id: uid(), kind: 'session', order: 0, ...values, goalId: values.goalId || undefined }] })
             } else {
               if (values.date !== d.item.date) captureFlight(d.item.id)
               dispatch({ type: 'update', id: d.item.id, patch: values })

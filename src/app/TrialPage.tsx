@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Cloud, Compass, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, Cloud, Compass, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '../components/Button'
@@ -11,11 +11,14 @@ import { longDayLabel } from '../lib/dates'
 import {
   applyPlay,
   makeCard,
+  makeStep,
   minutesForRun,
   pickRunCards,
   PLAYERS_PER_RUN,
+  stepProgress,
   type Card,
   type Goal,
+  type GoalStep,
   type PlayOutcome,
   type Quest,
 } from '../lib/quest'
@@ -52,6 +55,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
   const [stage, setStage] = useState<Stage>({ kind: 'prep' })
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
+  const [stepTitle, setStepTitle] = useState('')
 
   if (!notion || !zone) {
     return (
@@ -101,6 +105,18 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 
   const removeCard = (id: string) => onSaveQuest({ ...quest, cards: quest.cards.filter((card) => card.id !== id) })
 
+  // A palier ticked is an act: it moves the quest without asking a question.
+  const saveSteps = (goalId: string, steps: GoalStep[]) =>
+    onSaveQuest({ ...quest, goals: quest.goals.map((it) => (it.id === goalId ? { ...it, steps } : it)) })
+
+  const addStep = () => {
+    if (!goal) return
+    const clean = stepTitle.trim()
+    if (!clean) return
+    saveSteps(goal.id, [...goal.steps, makeStep(clean)])
+    setStepTitle('')
+  }
+
   if (stage.kind === 'quiz') {
     return <Quiz notion={notion} zone={zone} stage={stage} onReveal={() => setStage({ ...stage, revealed: true })} onAnswer={answerCard} />
   }
@@ -111,6 +127,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
         stage={stage}
         notion={notion}
         zone={zone}
+        goal={goal}
         onReplay={() => setStage({ kind: 'prep' })}
       />
     )
@@ -123,6 +140,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
       <TrialHeader notion={notion} zone={zone} goal={goal} />
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-5">
         <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-[11px] leading-[1.8]">LES CARTES</h2>
@@ -187,6 +205,35 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
           </form>
         </section>
 
+        {goal && (
+          <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
+            <Steps goal={goal} today={today} onChange={saveSteps} />
+            <form
+              className="mt-4 flex flex-col gap-2 border-t-2 border-line pt-4 sm:flex-row sm:items-end"
+              onSubmit={(e) => {
+                e.preventDefault()
+                addStep()
+              }}
+            >
+              <div className="min-w-0 flex-1">
+                <Field label="Nouveau palier">
+                  <Input
+                    value={stepTitle}
+                    maxLength={90}
+                    placeholder="Courir 5 km sans m’arrêter"
+                    onChange={(e) => setStepTitle(e.target.value)}
+                  />
+                </Field>
+              </div>
+              <Button type="submit" variant="secondary" size="sm" disabled={!stepTitle.trim()}>
+                <Plus className="size-4" aria-hidden />
+                Ajouter
+              </Button>
+            </form>
+          </section>
+        )}
+        </div>
+
         <aside className="grid gap-5">
           <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
             <h2 className="font-display text-[11px] leading-[1.8]">LANCER L’ÉPREUVE</h2>
@@ -225,6 +272,72 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
   )
 }
 
+/** The paliers of a quest: the part that is not a question. */
+function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange: (goalId: string, steps: GoalStep[]) => void }) {
+  const progress = stepProgress(goal)
+  const toggle = (step: GoalStep) =>
+    onChange(
+      goal.id,
+      goal.steps.map((it) => (it.id === step.id ? { ...it, doneAt: step.doneAt ? null : today } : it)),
+    )
+
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-[11px] leading-[1.8]">LES PALIERS</h2>
+        <span className="text-[12px] text-ink-soft">
+          {progress.total > 0 ? `${progress.done} / ${progress.total} faits` : 'aucun palier'}
+        </span>
+      </div>
+      <p className="mt-2 max-w-[54ch] text-[13px] text-ink-soft">
+        Tout objectif ne tient pas dans une question. Un palier coché compte comme un acte, même sans carte.
+      </p>
+
+      {goal.steps.length === 0 ? (
+        <p className="mt-4 border-2 border-dashed border-[#10201f]/30 px-3 py-4 text-[13px] text-ink-soft">
+          Découpe l’objectif en étapes concrètes : « 3 km sans marcher », « appeler Léa ».
+        </p>
+      ) : (
+        <ul className="mt-4 grid gap-2">
+          {goal.steps.map((step) => {
+            const done = step.doneAt !== null
+            return (
+              <li key={step.id} className="flex items-center gap-2 border-2 border-[#10201f]/20 bg-white p-2.5">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={done}
+                  aria-label={done ? `Décocher « ${step.title} »` : `Cocher « ${step.title} »`}
+                  onClick={() => toggle(step)}
+                  className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f]"
+                  style={{ backgroundColor: done ? '#ffd166' : '#fff' }}
+                >
+                  {done && <Check className="size-4" aria-hidden />}
+                </button>
+                <span className={cx('min-w-0 flex-1 text-[13.5px]', done && 'text-ink-soft line-through')}>{step.title}</span>
+                {done && step.doneAt && <span className="shrink-0 text-[11.5px] text-ink-soft">{longDayLabel(step.doneAt)}</span>}
+                <IconButton
+                  label={`Supprimer le palier « ${step.title} »`}
+                  size="sm"
+                  onClick={() => onChange(goal.id, goal.steps.filter((it) => it.id !== step.id))}
+                >
+                  <Trash2 />
+                </IconButton>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {progress.total > 0 && progress.done === progress.total && (
+        <p className="mt-3 border-t-2 border-line pt-3 text-[12.5px] text-ink-soft">
+          Tous les paliers sont faits. Tu peux clôturer la quête depuis tes objectifs.
+        </p>
+      )}
+    </>
+  )
+}
+
 function TrialHeader({ notion, zone, goal }: { notion: Notion; zone: Zone; goal?: Goal }) {
   const tint = zone.color ?? '#94a3a2'
   const Icon = zone.icon ? subjectIcons[zone.icon as keyof typeof subjectIcons] : Compass
@@ -242,6 +355,12 @@ function TrialHeader({ notion, zone, goal }: { notion: Notion; zone: Zone; goal?
       </div>
       <h1 className="mt-2 font-display text-[clamp(18px,5vw,26px)] leading-[1.35] text-white">{notion.title}</h1>
       {goal?.identity && <p className="mt-1 text-[13.5px] text-white/80">Devenir : {goal.identity}</p>}
+      {goal?.nextAction && (
+        <p className="mt-2 inline-flex flex-wrap items-baseline gap-2 border-2 border-[#ffd166]/60 bg-[#ffd166]/12 px-2.5 py-1.5 text-[13.5px] text-white">
+          <span className="font-display text-[9px] tracking-[0.1em] text-[#ffd166] uppercase">Prochaine action</span>
+          {goal.nextAction}
+        </p>
+      )}
       <p className="mt-2 text-[14px] text-white/85">
         {STATE_LABEL[notion.state]} · {notion.acts} acte{notion.acts > 1 ? 's' : ''} · {notion.cards.length} carte
         {notion.cards.length > 1 ? 's' : ''}
@@ -319,10 +438,11 @@ function Quiz({ notion, zone, stage, onReveal, onAnswer }: {
   )
 }
 
-function Result({ stage, notion, zone, onReplay }: {
+function Result({ stage, notion, zone, goal, onReplay }: {
   stage: Extract<Stage, { kind: 'result' }>
   notion: Notion
   zone: Zone
+  goal?: Goal
   onReplay: () => void
 }) {
   const { outcome, before, after } = stage
@@ -365,6 +485,12 @@ function Result({ stage, notion, zone, onReplay }: {
             {target?.due ? ` · prochaine rencontre le ${longDayLabel(target.due)}` : ''}.
           </p>
         </section>
+
+        {!outcome.won && goal?.identity && (
+          <p className="on-light mt-5 border-2 border-[#10201f] bg-[#eeebfb] px-4 py-3 text-[14px] leading-[1.45] text-ink shadow-[2px_2px_0_rgb(16_32_31/0.12)]">
+            Souviens-toi : <span className="font-semibold">{goal.identity}</span>. Une carte lâchée ce soir ne défait pas ça.
+          </p>
+        )}
 
         <section className="on-light mt-5 border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
           <h2 className="font-display text-[11px] leading-[1.8]">CE QUE L’ÉPREUVE A CHANGÉ</h2>

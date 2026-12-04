@@ -1,5 +1,5 @@
 import type { IconKey } from '../data'
-import { diffDays, type ISODate } from './dates'
+import { diffDays, isISODate, type ISODate } from './dates'
 import { uid } from './format'
 import type { NotionState } from './world'
 
@@ -17,6 +17,37 @@ export type QuizResult = 'win' | 'fail'
  * is meant to make of you. Every goal becomes one quest in the world; its
  * cards and épreuves are the steps that move it.
  */
+/**
+ * A palier: a step of a quest that is not a question. Ticking one is a real
+ * act, so a body, a link or a craft can move without a single card.
+ */
+export type GoalStep = {
+  id: string
+  title: string
+  /** The day it was actually done; null while it is still ahead. */
+  doneAt: ISODate | null
+}
+
+/** Where a quest stands. A closed quest leaves the map but keeps its story. */
+export type GoalStatus = 'active' | 'paused' | 'done' | 'dropped'
+
+export const GOAL_STATUS: Record<GoalStatus, string> = {
+  active: 'En cours',
+  paused: 'En pause',
+  done: 'Atteinte',
+  dropped: 'Abandonnée',
+}
+
+export function isGoalStatus(value: unknown): value is GoalStatus {
+  return value === 'active' || value === 'paused' || value === 'done' || value === 'dropped'
+}
+
+/** What a weekly review says about one quest. Pausing is a status, not a verdict. */
+export type ReviewVerdict = 'advancing' | 'blocked'
+
+/** The last verdict written for a quest, and the day it was written. */
+export type GoalReview = { date: ISODate; verdict: ReviewVerdict }
+
 export type Goal = {
   id: string
   /** The quest's name, in one sentence: "Savoir tenir une conversation". */
@@ -26,6 +57,40 @@ export type Goal = {
   /** The life domain it belongs to. The map is made of these, not subjects. */
   domainId: LifeDomainId
   createdAt: ISODate
+  /** The day you mean to be there. Soft: it reminds, it never locks anything. */
+  targetDate: ISODate | null
+  /** The single next step, one line. Empty when nothing is planned yet. */
+  nextAction: string
+  /** Paliers, in the order they should be tried. May be empty. */
+  steps: GoalStep[]
+  status: GoalStatus
+  /** The day it was closed, for an achieved or abandoned quest. */
+  closedAt: ISODate | null
+}
+
+/** A quest on the map: still lived, even when it is resting. */
+export function isOpenGoal(goal: Goal): boolean {
+  return goal.status === 'active' || goal.status === 'paused'
+}
+
+export function stepProgress(goal: Goal): { total: number; done: number; share: number } {
+  const total = goal.steps.length
+  const done = goal.steps.filter((step) => step.doneAt !== null).length
+  return { total, done, share: total > 0 ? done / total : 0 }
+}
+
+/** Days since the target date; null when there is none, negative while time remains. */
+export function daysLate(goal: Goal, today: ISODate): number | null {
+  return goal.targetDate ? diffDays(today, goal.targetDate) : null
+}
+
+/** Records a weekly verdict for one quest. The latest review wins. */
+export function reviewGoal(quest: Quest, goalId: string, verdict: ReviewVerdict, date: ISODate): Quest {
+  return { ...quest, reviews: { ...quest.reviews, [goalId]: { date, verdict } } }
+}
+
+export function makeStep(title: string): GoalStep {
+  return { id: uid(), title: title.trim(), doneAt: null }
 }
 
 /** The five domains the map is made of. A goal picks exactly one. */
@@ -113,6 +178,8 @@ export type Quest = {
   goals: Goal[]
   cards: Card[]
   plays: Play[]
+  /** The last weekly review of each quest, keyed by goal id. */
+  reviews: Record<string, GoalReview>
   memory: Record<string, NotionMemory>
   /** Three sentences, one per slot. An empty slot is simply empty. */
   aspirations: string[]
@@ -120,16 +187,45 @@ export type Quest = {
 }
 
 export function emptyQuest(): Quest {
-  return { goals: [], cards: [], plays: [], memory: {}, aspirations: [], emblem: 'star' }
+  return { goals: [], cards: [], plays: [], reviews: {}, memory: {}, aspirations: [], emblem: 'star' }
 }
 
-export function makeGoal(input: { title: string; identity: string; domainId: LifeDomainId; date: ISODate }): Goal {
+export function makeGoal(input: {
+  title: string
+  identity: string
+  domainId: LifeDomainId
+  date: ISODate
+  targetDate?: ISODate | null
+  nextAction?: string
+  steps?: GoalStep[]
+}): Goal {
   return {
     id: uid(),
     title: input.title.trim(),
     identity: input.identity.trim(),
     domainId: input.domainId,
     createdAt: input.date,
+    targetDate: input.targetDate ?? null,
+    nextAction: (input.nextAction ?? '').trim(),
+    steps: input.steps ?? [],
+    status: 'active',
+    closedAt: null,
+  }
+}
+
+/** Drops a quest and everything only it owned. Irreversible. */
+export function withoutGoal(quest: Quest, goalId: string): Quest {
+  const notionId = goalNotionId(goalId)
+  const memory = { ...quest.memory }
+  const reviews = { ...(quest.reviews ?? {}) }
+  delete memory[notionId]
+  delete reviews[goalId]
+  return {
+    ...quest,
+    goals: quest.goals.filter((goal) => goal.id !== goalId),
+    cards: quest.cards.filter((card) => card.notionId !== notionId),
+    memory,
+    reviews,
   }
 }
 
@@ -241,6 +337,18 @@ export function applyPlay(quest: Quest, notion: PlaySubject, score: { correct: n
   }
 }
 
+function normalizeSteps(raw: unknown): GoalStep[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((step) => !!step && typeof step === 'object')
+    .filter((step) => typeof step.id === 'string' && typeof step.title === 'string' && step.title.trim())
+    .map((step) => ({
+      id: step.id,
+      title: step.title.trim(),
+      doneAt: typeof step.doneAt === 'string' ? step.doneAt : null,
+    }))
+}
+
 /** Fills a save (or an imported file) with defaults; never throws on junk. */
 export function normalizeQuest(raw: unknown): Quest {
   if (!raw || typeof raw !== 'object') return emptyQuest()
@@ -254,6 +362,11 @@ export function normalizeQuest(raw: unknown): Quest {
       identity: typeof g.identity === 'string' ? g.identity : '',
       domainId: isLifeDomain(g.domainId) ? g.domainId : DEFAULT_DOMAIN_ID,
       createdAt: typeof g.createdAt === 'string' ? g.createdAt : '',
+      targetDate: typeof g.targetDate === 'string' && isISODate(g.targetDate) ? g.targetDate : null,
+      nextAction: typeof g.nextAction === 'string' ? g.nextAction.trim() : '',
+      steps: normalizeSteps(g.steps),
+      status: isGoalStatus(g.status) ? g.status : 'active',
+      closedAt: typeof g.closedAt === 'string' ? g.closedAt : null,
     }))
 
   const cards = (Array.isArray(value.cards) ? value.cards : [])
@@ -298,6 +411,16 @@ export function normalizeQuest(raw: unknown): Quest {
     }
   }
 
+  const reviews: Record<string, GoalReview> = {}
+  if (value.reviews && typeof value.reviews === 'object') {
+    for (const [id, entry] of Object.entries(value.reviews as Record<string, GoalReview>)) {
+      if (!entry || typeof entry !== 'object') continue
+      if (entry.verdict !== 'advancing' && entry.verdict !== 'blocked') continue
+      if (typeof entry.date !== 'string' || !isISODate(entry.date)) continue
+      reviews[id] = { date: entry.date, verdict: entry.verdict }
+    }
+  }
+
   const aspirations = (Array.isArray(value.aspirations) ? value.aspirations : [])
     .filter((a): a is string => typeof a === 'string')
     .slice(0, 3)
@@ -306,6 +429,7 @@ export function normalizeQuest(raw: unknown): Quest {
     goals,
     cards,
     plays,
+    reviews,
     memory,
     aspirations,
     emblem: EMBLEMS.includes(value.emblem as Emblem) ? (value.emblem as Emblem) : 'star',

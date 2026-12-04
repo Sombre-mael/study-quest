@@ -1,4 +1,4 @@
-import { CalendarPlus, ChartColumn, Sparkles, Target, Timer } from 'lucide-react'
+import { Brain, CalendarPlus, Dumbbell, Globe, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react'
 
 import { Button } from '../components/Button'
@@ -6,14 +6,28 @@ import { Mascot } from '../components/Mascot'
 import { copy } from '../data'
 import { navigate } from '../lib/router'
 
+// The first minute has to show what the app is for: a body, a mind, a link.
+// The planner is support, not the pitch, so it sits in one quiet link.
 const steps = [
-  { icon: <Target />, title: 'Écris un objectif', body: 'Ce que tu veux devenir devient une quête, avec ses cartes et son épreuve.' },
-  { icon: <Timer />, title: 'Passe l’épreuve', body: 'Réponds de mémoire : la quête avance et ton personnage change.' },
-  { icon: <ChartColumn />, title: 'Regarde la progression', body: 'Cinq attributs, des titres, un niveau qui raconte ton profil.' },
+  {
+    icon: <Dumbbell />,
+    title: 'Un corps',
+    body: '« Courir 30 minutes sans m’arrêter » — des paliers, une épreuve, une parole tenue.',
+  },
+  {
+    icon: <Brain />,
+    title: 'Un esprit',
+    body: '« Tenir une conversation en espagnol » — tes cartes, révisées de mémoire.',
+  },
+  {
+    icon: <Globe />,
+    title: 'Un lien',
+    body: '« Appeler ma sœur chaque dimanche » — le monde retient ce qui compte.',
+  },
 ]
 
 /** What a brand-new world shows in place of the board. */
-export function Onboarding({ onPlan, onAddToday, onSample }: { onPlan: () => void; onAddToday: () => void; onSample: () => void }) {
+export function Onboarding({ onPlan, onSample }: { onPlan: () => void; onSample: () => void }) {
   return (
     <section aria-labelledby="onboarding-title" className="flex flex-1 justify-center px-4 pb-8">
       <motion.div
@@ -28,15 +42,13 @@ export function Onboarding({ onPlan, onAddToday, onSample }: { onPlan: () => voi
           </h2>
           <p className="mt-2 max-w-[48ch] text-[15.5px] leading-[1.5] text-white/88">{copy.onboardingBody}</p>
           <ol className="mt-6 grid gap-3 sm:grid-cols-3">
-            {steps.map((s, i) => (
+            {steps.map((s) => (
               <li key={s.title} className="flex gap-3 sm:flex-col sm:gap-2">
                 <span className="grid size-9 shrink-0 place-items-center rounded-chip bg-white/14 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)] [&_svg]:size-[18px]">
                   {s.icon}
                 </span>
                 <span>
-                  <span className="block text-[14.5px] font-semibold">
-                    {i + 1}. {s.title}
-                  </span>
+                  <span className="block text-[14.5px] font-semibold">{s.title}</span>
                   <span className="block text-[13.5px] leading-[1.45] text-white/85">{s.body}</span>
                 </span>
               </li>
@@ -47,17 +59,14 @@ export function Onboarding({ onPlan, onAddToday, onSample }: { onPlan: () => voi
               <Sparkles />
               Écris ton premier objectif
             </Button>
-            <Button variant="glass" size="md" onClick={onPlan}>
-              Planifie un contrôle
+            <Button variant="glass" size="md" onClick={onSample}>
+              Voir un monde d’exemple
             </Button>
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 sm:mt-4 sm:justify-start">
-            <Button variant="linkDark" size="sm" onClick={onAddToday}>
+            <Button variant="linkDark" size="sm" onClick={onPlan}>
               <CalendarPlus />
-              Ajouter une séance aujourd’hui
-            </Button>
-            <Button variant="linkDark" size="sm" onClick={onSample}>
-              Ou charge le planning d’exemple
+              Planifier un contrôle
             </Button>
           </div>
         </div>

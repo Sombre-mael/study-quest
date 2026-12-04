@@ -35,7 +35,7 @@ const TITLES: Array<{ name: string; condition: string; test: (world: World) => b
   { name: 'Cartographe', condition: '3 domaines éclairés', test: (world) => world.zones.filter((zone) => zone.lit).length >= 3 },
   {
     name: 'Héritier',
-    condition: 'Un acte d’avant les quêtes',
+    condition: 'Un acte hors de tes objectifs',
     test: (world) => world.acts.some((act) => act.source === 'planner'),
   },
 ]

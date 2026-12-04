@@ -33,7 +33,7 @@ const badgeIcons: Record<BadgeIcon, LucideIcon> = {
   compass: Compass,
 }
 
-/** The game side of the planner: level, today's quests, badges and the test bosses. */
+/** The game side of the planner: level, today's défis, badges and the test bosses. */
 export function QuestsPage({
   items,
   log,
@@ -113,7 +113,7 @@ export function QuestsPage({
 
           <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <MiniStat icon={Flame} label="Série" value={`${streak.days} j`} note={`bonus ×${boost}`} />
-            <MiniStat icon={Check} label="Quêtes" value={`${cleared}/${game.quests.length}`} note="aujourd’hui" />
+            <MiniStat icon={Check} label="Défis" value={`${cleared}/${game.quests.length}`} note="aujourd’hui" />
             <MiniStat icon={Trophy} label="Badges" value={`${earned}/${badges.length}`} note="obtenus" />
           </div>
         </div>
@@ -230,7 +230,7 @@ export function QuestsPage({
       </Panel>
 
       <div className="mt-3.5 grid gap-3.5 lg:grid-cols-[1.05fr_1fr]">
-        <Panel title="Quêtes du jour" action={<span className="text-[13px] text-ink-soft tabular-nums">{game.questXp} XP à gagner</span>}>
+        <Panel title="Défis du jour" action={<span className="text-[13px] text-ink-soft tabular-nums">{game.questXp} XP à gagner</span>}>
           <ul className="divide-y divide-line">
             {game.quests.map((q) => {
               const pct = Math.round((q.value / q.target) * 100)
@@ -273,7 +273,7 @@ export function QuestsPage({
         </Panel>
 
         <Panel
-          title="Combats de boss"
+          title="Les boss"
           action={<span className="text-[13px] text-ink-soft">Réviser, c’est taper</span>}
         >
           {bosses.length ? (

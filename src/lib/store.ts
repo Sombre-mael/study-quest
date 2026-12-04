@@ -5,6 +5,7 @@ import {
   seedForNewUsers,
   seedItems,
   seedLog,
+  seedQuest,
   seedSubjects,
   type Item,
   type LogEntry,
@@ -201,7 +202,7 @@ export function sampleState(today: ISODate): State {
     warmUp: emptyWarmUp,
     chest: null,
     shields: noShields,
-    quest: emptyQuest(),
+    quest: seedQuest(today),
   }
 }
 
