@@ -15,6 +15,13 @@ voir avancer.
 
 ## La carte : cinq domaines de vie
 
+**[Essayer Study Quest en ligne](https://study-quest-bay.vercel.app/)** · Sans compte.
+
+![Une quête Study Quest en cours : objectif, prochaine action et progression du personnage](https://github.com/user-attachments/assets/68f40a68-60b0-466a-b3d6-87b7d5011e67)
+
+**À tester :** crée une quête « Réviser les bases de JavaScript », ajoute une carte,
+puis lance une épreuve pour voir comment ton personnage progresse.
+
 Le monde n'est pas fait de matières, il est fait de ce qui compte. Cinq
 domaines, toujours les mêmes :
 
