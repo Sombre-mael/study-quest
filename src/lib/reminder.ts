@@ -2,7 +2,10 @@ import { useEffect } from 'react'
 
 import type { Item, LogEntry, Settings } from '../data'
 import { diffDays, type ISODate } from './dates'
+import { addDays } from './dates'
+import { streak } from './insights'
 import { goalNotionId, isOpenGoal, type Goal, type Quest } from './quest'
+import { syncPush } from './push'
 
 // A quest that sleeps should be able to say so, once, in a soft voice. This is
 // a LOCAL notification: the browser draws it, nothing leaves the phone. It only
@@ -53,7 +56,52 @@ export function dormantQuests(quest: Quest, items: Item[], log: LogEntry[], toda
     .sort((a, b) => b.days - a.days)
 }
 
+/**
+ * The first day an open quest will count as asleep, so the server can queue a
+ * reminder for it. Only the title and that date leave the device.
+ */
+export function nextDormantReminder(input: {
+  quest: Quest
+  items: Item[]
+  log: LogEntry[]
+  today: ISODate
+}): { date: ISODate; goal: Goal } | null {
+  const { quest, items, log, today } = input
+  const next = quest.goals
+    .filter((goal) => isOpenGoal(goal) && goal.status === 'active')
+    .map((goal) => {
+      const since = lastQuestActivity(goal, quest, items, log) ?? goal.createdAt ?? today
+      return { goal, date: addDays(since, DORMANT_DAYS) }
+    })
+    .sort((a, b) => a.date.localeCompare(b.date))
+  return next[0] ?? null
+}
+
 type ReminderLog = { date: ISODate | null; goals: Record<string, ISODate> }
+
+/** True when the log already holds study for that day. */
+export function studiedOn(log: LogEntry[], date: ISODate): boolean {
+  return log.some((entry) => entry.date === date && entry.minutes > 0)
+}
+
+/** Minutes to add to UTC to get this device's local time. */
+export function localOffset(): number {
+  return -new Date().getTimezoneOffset()
+}
+
+/**
+ * The sentence the daily nudge shows. It is refreshed on every open, so the
+ * number of days and the minutes still missing are the real ones.
+ */
+export function dailyNudgeBody(input: { log: LogEntry[]; today: ISODate; goalMinutes: number }): string {
+  const { log, today, goalMinutes } = input
+  const { days } = streak(log, today)
+  const minutes = log.filter((entry) => entry.date === today).reduce((sum, entry) => sum + entry.minutes, 0)
+  const left = Math.max(1, Math.round(goalMinutes) - Math.round(minutes))
+  if (days >= 2) return `${days} jours d’affilée. ${left} min suffisent pour ne pas casser la série.`
+  if (days === 1) return `Ta série t’attend. ${left} min et elle continue.`
+  return `${left} min aujourd’hui et ta série démarre.`
+}
 
 function readLog(): ReminderLog {
   try {
@@ -155,14 +203,29 @@ export function useDormantReminder(input: {
   today: ISODate
 }) {
   const { quest, items, log, settings, today } = input
-  const enabled = settings.remindDormant
-
+  // The Worker is synced on every open, even with both switches off: that is
+  // how a cancelled reminder actually leaves the server queue. Only the keys we
+  // send change, so the other reminder keeps its date.
   useEffect(() => {
-    if (!enabled) return
     let alive = true
     const run = () => {
       if (!alive) return
       maybeRemind({ quest, items, log, settings, today })
+      // Hand the next sleeping date and the daily hour to the Worker; a cron
+      // speaks even when the app is closed. Nothing to queue if the host has
+      // no Worker.
+      const next = nextDormantReminder({ quest, items, log, today })
+      void syncPush({
+        remindOn: settings.remindDormant ? (next?.date ?? null) : null,
+        title: 'Ta quête dort',
+        body: next ? `« ${next.goal.title} » n’a pas bougé depuis ${DORMANT_DAYS} jours.` : '',
+        url: '/planning',
+        dailyHour: settings.remindDaily ? settings.remindHour : null,
+        tzOffset: localOffset(),
+        dailyBody: dailyNudgeBody({ log, today, goalMinutes: settings.dailyGoal }),
+        dailyBodyOn: today,
+        studiedOn: studiedOn(log, today) ? today : null,
+      })
     }
     run()
     const onVisible = () => {
@@ -173,5 +236,5 @@ export function useDormantReminder(input: {
       alive = false
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [enabled, quest, items, log, settings, today])
+  }, [quest, items, log, settings, today])
 }

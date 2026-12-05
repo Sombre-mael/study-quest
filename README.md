@@ -105,6 +105,37 @@ propose **Exporter mes données** : un fichier
 **Importer une sauvegarde…** le remet en place, sur cet appareil ou sur un
 autre.
 
+## Les rappels qui arrivent app fermée (facultatif)
+
+Une page statique ne peut rien envoyer quand l'app est fermée. Le Worker
+(`src/worker/index.ts`) s'en charge, avec une base D1 et un cron horaire. Deux
+rappels en sortent : le **rappel quotidien** à l'heure choisie — celui qui
+tient une série — et le **rappel doux** quand une quête n'a pas bougé depuis
+douze jours.
+
+Ce qui quitte alors l'appareil, et rien de plus : un abonnement push, la phrase
+du rappel (le nombre de jours d'affilée et les minutes qui manquent), son heure
+et le titre d'une quête endormie. Les objectifs, les cartes et le journal
+restent dans le navigateur. Le rappel quotidien se tait le jour où tu as déjà
+étudié. Sans Worker, le rappel reste local et n'arrive qu'à l'ouverture — le
+réglage le dit explicitement.
+
+Pour l'activer :
+
+1. `node scripts/generate-vapid.mjs` écrit les clés dans `.dev.vars` (ignoré
+   par git) ; renseigne `VAPID_SUBJECT` avec une adresse `mailto:` réelle.
+2. `npx wrangler d1 create study-planner`, puis colle l'identifiant obtenu dans
+   `wrangler.jsonc`.
+3. `npx wrangler d1 migrations apply study-planner --remote`.
+4. `npx wrangler secret put VAPID_SUBJECT`, puis `VAPID_PUBLIC_KEY` et
+   `VAPID_PRIVATE_KEY`.
+5. `pnpm build && npx wrangler deploy`.
+
+Le cron tourne toutes les heures (`triggers.crons`) : chaque appareil n'est
+parlé qu'une fois l'heure locale qu'il a choisie passée, et jamais deux fois
+le même jour. Changer les clés VAPID rend caduques tous les abonnements
+existants.
+
 ## Pour qui ?
 
 À ceux qui abandonnent les to-do lists parce qu'elles donnent du travail sans

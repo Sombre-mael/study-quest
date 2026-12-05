@@ -40,6 +40,7 @@ import { QuestsPage } from './QuestsPage'
 import type { CardActions } from './SessionCard'
 import { SettingsDialog } from './SettingsDialog'
 import { StatsPage } from './StatsPage'
+import { StreakNudge } from './StreakNudge'
 import { SubjectDialog, type SubjectDraft } from './SubjectDialog'
 import { SubjectsPage } from './SubjectsPage'
 import { TrialPage } from './TrialPage'
@@ -460,6 +461,18 @@ export function App() {
               if (file) void importData(file)
             }}
           />
+          {!path.startsWith('/focus/') && items.length > 0 && (
+            <StreakNudge
+              days={game.streak.days}
+              today={today}
+              studiedToday={game.streak.studiedToday}
+              settings={settings}
+              onEnable={(hour) => {
+                dispatch({ type: 'settings', patch: { remindDaily: true, remindHour: hour } })
+                notify(`Rappel quotidien activé à ${hour} h`)
+              }}
+            />
+          )}
           {page}
           <MobileTabBar path={path} />
           <InstallPrompt />

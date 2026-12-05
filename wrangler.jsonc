@@ -5,8 +5,26 @@
   "compatibility_date": "2026-09-29",
   "assets": {
     "binding": "ASSETS",
+    "directory": "./dist/client",
     "not_found_handling": "single-page-application",
     "run_worker_first": true
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Push subscriptions and their queued reminder. `database_id` is a local
+  // placeholder: run `npx wrangler d1 create study-planner` and paste the id it
+  // prints here before deploying. `database_id` is not a secret.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "study-planner",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Every hour, on the hour. Each device is only spoken to once the clock has
+  // passed the local hour it chose for its daily nudge, and never twice a day.
+  "triggers": { "crons": ["0 * * * *"] }
+  // VAPID_SUBJECT, VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY come from .dev.vars
+  // locally (scripts/generate-vapid.mjs) and from `wrangler secret put` in
+  // production. They are deliberately absent from this file.
 }

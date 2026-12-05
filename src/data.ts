@@ -163,16 +163,30 @@ export type Settings = {
   dailyGoal: number
   focusMinutes: number
   breakMinutes: number
-  /** A local notification when a quest has slept for days. Off until asked. */
+  /** A nudge when a quest has slept for days. Off until asked. */
   remindDormant: boolean
+  /** The same hour every day: the habit that keeps a streak alive. */
+  remindDaily: boolean
+  /** Local hour the daily nudge goes out, 0..23. */
+  remindHour: number
 }
 
-export const defaultSettings: Settings = { dailyLimit: 120, dailyGoal: 30, focusMinutes: 25, breakMinutes: 5, remindDormant: false }
+export const defaultSettings: Settings = {
+  dailyLimit: 120,
+  dailyGoal: 30,
+  focusMinutes: 25,
+  breakMinutes: 5,
+  remindDormant: false,
+  remindDaily: false,
+  remindHour: 18,
+}
 
 export const dailyLimitOptions = [0, 60, 90, 120, 180, 240]
 export const dailyGoalOptions = [10, 15, 20, 30, 45, 60]
 export const focusOptions = [15, 25, 45, 50]
 export const breakOptions = [5, 10, 15]
+/** Hours a daily nudge can land on: morning, lunch, after school, evening. */
+export const reminderHourOptions = [8, 12, 18, 20, 21]
 
 /** Tests without a planned total aim for this much study. */
 export const defaultTarget = 180

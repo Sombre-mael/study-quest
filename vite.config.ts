@@ -47,6 +47,9 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          // Pulls the Web Push handlers into the generated service worker, so a
+          // reminder can arrive with the app closed (public/push-sw.js).
+          importScripts: ['push-sw.js'],
           globPatterns: ['**/*.{js,css,html,png,woff2}'],
           navigateFallback: `${base}index.html`,
           cleanupOutdatedCaches: true,
