@@ -101,7 +101,9 @@ export function StatsPage({
         />
       </div>
 
-      <div className="mt-3.5 grid gap-3.5 lg:grid-cols-[1.15fr_1fr]">
+      {/* `grid-cols-1` is minmax(0,1fr): the implicit column would grow to the
+          longest test title and push the whole page sideways on a phone. */}
+      <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-[1.15fr_1fr]">
         <Panel title="Heures par matière" action={<span className="text-[13px] text-ink-soft tabular-nums">{formatDuration(total || 0)} au total</span>}>
           {bars.length ? (
             <BarChart data={bars} format={formatDuration} label={`Minutes révisées par matière, ${range.toLowerCase()}`} />
@@ -131,7 +133,7 @@ export function StatsPage({
                             type="button"
                             onClick={() => navigate(`/planning?d=${t.date}`)}
                             aria-label={`${t.title}, ouvrir dans le planning`}
-                            className="text-left after:absolute after:inset-0 after:rounded-[2px] after:content-[''] hover:underline"
+                            className="block w-full truncate text-left after:absolute after:inset-0 after:rounded-[2px] after:content-[''] hover:underline"
                           >
                             {t.title}
                           </button>

@@ -32,8 +32,8 @@ export function Panel({
       )}
     >
       {(title || action) && (
-        <header className="mb-4 flex min-h-8 items-center justify-between gap-3">
-          {title && <h2 className="font-display text-[11px] leading-[1.7] uppercase">{title}</h2>}
+        <header className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          {title && <h2 className="min-w-0 font-display text-[11px] leading-[1.7] uppercase">{title}</h2>}
           {action}
         </header>
       )}
