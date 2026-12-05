@@ -15,7 +15,7 @@ voir avancer.
 
 ## La carte : cinq domaines de vie
 
-**[Essayer Study Quest en ligne](https://study-quest-bay.vercel.app/)** · Sans compte.
+**[Essayer Study Quest en ligne](https://study-planner.sombremael.workers.dev)** · Sans compte.
 
 ![Une quête Study Quest en cours : objectif, prochaine action et progression du personnage](https://github.com/user-attachments/assets/68f40a68-60b0-466a-b3d6-87b7d5011e67)
 
