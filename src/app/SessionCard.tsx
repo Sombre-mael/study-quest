@@ -110,14 +110,22 @@ export function SessionCard({
     }, 280)
   }
 
-  // The tick on the card itself: one tap to mark a session done, the same
-  // reward the menu gives, plus a short shower of pixels over the button.
+  // Marking a session done always feels the same, whichever control did it:
+  // a short buzz and a shower of pixels at the point that was tapped.
+  const celebrate = (r: DOMRect) => {
+    navigator.vibrate?.(12)
+    setBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2, key: Date.now() })
+  }
+
   const tick = (e: ReactMouseEvent<HTMLButtonElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    if (!item.done) {
-      navigator.vibrate?.(12)
-      setBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2, key: Date.now() })
-    }
+    if (!item.done) celebrate(e.currentTarget.getBoundingClientRect())
+    actions.toggleDone(item)
+  }
+
+  // The chosen item is already gone, so the pixels rise from the trigger that
+  // opened the menu. Un-ticking stays quiet, exactly as on the card itself.
+  const toggleFromMenu = () => {
+    if (!item.done && menuButton.current) celebrate(menuButton.current.getBoundingClientRect())
     actions.toggleDone(item)
   }
 
@@ -133,7 +141,7 @@ export function SessionCard({
     : [
         ...(item.done ? [] : [{ label: 'Lancer la concentration', icon: <Timer />, onSelect: () => actions.focus(item) } satisfies MenuItem]),
         { label: 'Modifier', icon: <Pencil />, onSelect: () => actions.edit(item) },
-        { label: item.done ? 'Marquer non faite' : 'Marquer faite', icon: item.done ? <Undo2 /> : <Check />, onSelect: () => actions.toggleDone(item) },
+        { label: item.done ? 'Marquer non faite' : 'Marquer faite', icon: item.done ? <Undo2 /> : <Check />, onSelect: toggleFromMenu },
         { label: 'Dupliquer', icon: <Copy />, onSelect: () => actions.duplicate(item) },
         { label: 'Échauffement (+XP)', icon: <Gamepad2 />, onSelect: () => actions.warmUp(item) },
         { label: 'Déplacer au jour précédent', icon: <CalendarArrowUp />, onSelect: () => actions.shift(item, -1) },
