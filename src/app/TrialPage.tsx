@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Button } from '../components/Button'
 import { Field, Input } from '../components/Field'
 import { IconButton } from '../components/IconButton'
+import { PixelBurst } from '../components/PixelBurst'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
@@ -275,11 +276,20 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 /** The paliers of a quest: the part that is not a question. */
 function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange: (goalId: string, steps: GoalStep[]) => void }) {
   const progress = stepProgress(goal)
-  const toggle = (step: GoalStep) =>
+  const [burst, setBurst] = useState<{ x: number; y: number; key: number } | null>(null)
+
+  // Ticking a palier rewards like ticking a session: a short buzz and a
+  // shower of pixels over the box. Un-ticking says nothing, as everywhere else.
+  const toggle = (step: GoalStep, r: DOMRect) => {
+    if (!step.doneAt) {
+      navigator.vibrate?.(12)
+      setBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2, key: Date.now() })
+    }
     onChange(
       goal.id,
       goal.steps.map((it) => (it.id === step.id ? { ...it, doneAt: step.doneAt ? null : today } : it)),
     )
+  }
 
   return (
     <>
@@ -308,7 +318,7 @@ function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange:
                   role="checkbox"
                   aria-checked={done}
                   aria-label={done ? `Décocher « ${step.title} »` : `Cocher « ${step.title} »`}
-                  onClick={() => toggle(step)}
+                  onClick={(e) => toggle(step, e.currentTarget.getBoundingClientRect())}
                   className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f]"
                   style={{ backgroundColor: done ? '#ffd166' : '#fff' }}
                 >
@@ -334,6 +344,7 @@ function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange:
           Tous les paliers sont faits. Tu peux clôturer la quête depuis tes objectifs.
         </p>
       )}
+      {burst && <PixelBurst key={burst.key} x={burst.x} y={burst.y} onDone={() => setBurst(null)} />}
     </>
   )
 }
