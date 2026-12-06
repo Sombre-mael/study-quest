@@ -132,9 +132,13 @@ Pour l'activer :
 3. `npx wrangler d1 migrations apply study-planner --remote`.
 4. `npx wrangler secret put VAPID_SUBJECT`, puis `VAPID_PUBLIC_KEY` et
    `VAPID_PRIVATE_KEY`.
-5. `pnpm build && npx wrangler deploy`.
+5. `pnpm deploy`.
 
-En production, ces étapes manuelles sont rejouées par
+`pnpm deploy` enchaîne build, migrations D1 distantes et `wrangler deploy`
+(`scripts/deploy.mjs`), avec la session `wrangler login` de la machine : c'est
+la mise en production depuis un poste, sans CI.
+
+En production, ces étapes sont aussi rejouées par
 `.github/workflows/deploy-worker.yml` à chaque push sur `main` : build,
 migrations D1 distantes, puis `wrangler deploy`. Il lui faut deux secrets de
 dépôt, `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.

@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build && node scripts/postbuild.mjs",
+    "deploy": "node scripts/deploy.mjs",
     "preview": "vite preview",
     "icons": "node scripts/generate-icons.mjs",
     "typecheck": "tsc --noEmit"
