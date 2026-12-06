@@ -134,6 +134,11 @@ Pour l'activer :
    `VAPID_PRIVATE_KEY`.
 5. `pnpm build && npx wrangler deploy`.
 
+En production, ces étapes manuelles sont rejouées par
+`.github/workflows/deploy-worker.yml` à chaque push sur `main` : build,
+migrations D1 distantes, puis `wrangler deploy`. Il lui faut deux secrets de
+dépôt, `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
+
 Le cron tourne toutes les heures (`triggers.crons`) : chaque appareil n'est
 parlé qu'une fois l'heure locale qu'il a choisie passée, et jamais deux fois
 le même jour. Changer les clés VAPID rend caduques tous les abonnements
