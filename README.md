@@ -17,6 +17,9 @@ voir avancer.
 
 **[Essayer Study Quest en ligne](https://study-planner.sombremael.workers.dev)** · Sans compte.
 
+C'est le Worker qui sert l'app : c'est aussi lui qui envoie les rappels app
+fermée, sur ce domaine.
+
 ![Une quête Study Quest en cours : objectif, prochaine action et progression du personnage](https://github.com/user-attachments/assets/68f40a68-60b0-466a-b3d6-87b7d5011e67)
 
 **À tester :** crée une quête « Réviser les bases de JavaScript », ajoute une carte,

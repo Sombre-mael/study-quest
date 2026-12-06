@@ -2,9 +2,9 @@
 // and tells our Worker the day a sleeping quest should be mentioned. The Worker
 // sends it with a cron, so the reminder arrives with the app closed.
 //
-// Everything here is optional by construction: on a host without the Worker
-// (a plain static deploy), the calls fail quietly and the local reminder in
-// reminder.ts remains the only one. Nothing about the plan leaves the device.
+// Everything here is optional by construction: with no Worker reachable at all,
+// the calls fail quietly and the local reminder in reminder.ts remains the only
+// one. Nothing about the plan leaves the device.
 
 export type PushStatus = 'unsupported' | 'unconfigured' | 'denied' | 'off' | 'on'
 
@@ -12,8 +12,25 @@ export type PushOutcome = { ok: true } | { ok: false; reason: string }
 
 const base = () => import.meta.env.BASE_URL.replace(/\/+$/, '')
 
+/**
+ * Where the Worker lives. Served by the Worker itself, the calls stay
+ * same-origin. Served by a static host — Vercel, GitHub Pages, the local
+ * preview — they go to the deployed Worker, so the reminders work there too.
+ * `VITE_PUSH_API` points at another deployment without touching the code.
+ */
+const DEPLOYED_WORKER = 'https://study-planner.sombremael.workers.dev'
+
+function workerOrigin(): string {
+  if (typeof window === 'undefined') return ''
+  const { hostname } = window.location
+  const local = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
+  if (local || hostname.endsWith('.workers.dev')) return ''
+  return import.meta.env.VITE_PUSH_API ?? DEPLOYED_WORKER
+}
+
 function api(path: string) {
-  return `${base()}/api/push${path}`
+  const origin = workerOrigin()
+  return origin ? `${origin}/api/push${path}` : `${base()}/api/push${path}`
 }
 
 export function pushSupported(): boolean {

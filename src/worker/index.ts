@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
 
 import { sendPush, type Env, type PushMessage, type PushTarget } from './push'
 
@@ -15,6 +16,21 @@ import { sendPush, type Env, type PushMessage, type PushTarget } from './push'
 // index.html.
 
 const app = new Hono<{ Bindings: Env }>()
+
+// The app is also published as a static site (Vercel, GitHub Pages). From there
+// the browser calls this Worker on another origin to subscribe and to read the
+// public key, so those origins have to be allowed. Localhost is allowed for the
+// local preview; workers.dev is this Worker's own origin.
+const STATIC_HOSTS = new Set(['https://study-quest-bay.vercel.app', 'https://sombre-mael.github.io'])
+const isLocalOrigin = (origin: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin)
+
+app.use('/api/*',
+  cors({
+    origin: (origin) =>
+      !origin || STATIC_HOSTS.has(origin) || origin.endsWith('.workers.dev') || isLocalOrigin(origin) ? origin : null,
+    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+  }),
+)
 
 type Row = {
   endpoint: string

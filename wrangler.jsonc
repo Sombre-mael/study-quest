@@ -10,14 +10,17 @@
     "run_worker_first": true
   },
   "observability": { "enabled": true },
-  // Push subscriptions and their queued reminder. `database_id` is a local
-  // placeholder: run `npx wrangler d1 create study-planner` and paste the id it
-  // prints here before deploying. `database_id` is not a secret.
+  // Vite's worker build leaves a `sourceMappingURL` comment but writes no map
+  // file, which makes the upload fail. The client bundle stays map-free too, so
+  // there is nothing to hide behind anyway.
+  "upload_source_maps": false,
+  // Push subscriptions and their queued reminder. Created with
+  // `npx wrangler d1 create study-planner` (region WEUR); the id is not a secret.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "study-planner",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "50f81dec-c1c3-42b4-a479-6136f3095d9b",
       "migrations_dir": "migrations"
     }
   ],
