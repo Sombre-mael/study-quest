@@ -7,6 +7,7 @@ import { IconButton } from '../components/IconButton'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
+import { DEFI, DEFI_DAYS, defiComplete, defiDay, defiNext, defiRecord, defiSolved } from '../lib/defi'
 import { longDayLabel } from '../lib/dates'
 import { formatDuration } from '../lib/format'
 import {
@@ -28,6 +29,7 @@ import { Link } from '../lib/router'
 import { shareGoalCard } from '../lib/shareCard'
 import { inkFor } from '../lib/subjects'
 import { deriveWorld, type Attributes, type Notion, type NotionState, type Zone } from '../lib/world'
+import { FirstStepPanel } from './FirstStep'
 import { PageShell } from './PageShell'
 
 // The world: the life domains a player actually lives in, with the quests
@@ -57,6 +59,12 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
     for (const zone of world.zones) for (const notion of zone.notions) if (notion.goalId) map.set(notion.goalId, notion)
     return map
   }, [world])
+  // "Réviser une carte" goes straight to a notion that has one; with none, the
+  // button says so instead of opening an empty épreuve.
+  const reviewHref = useMemo(() => {
+    const notion = world.zones.flatMap((zone) => zone.notions).find((it) => it.cards.length > 0)
+    return notion ? `/epreuve/${encodeURIComponent(notion.id)}` : null
+  }, [world])
 
   return (
     <PageShell>
@@ -82,6 +90,8 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-5">
+          <FirstStepPanel quest={quest} today={today} onSaveQuest={onSaveQuest} reviewHref={reviewHref} />
+          <DefiPanel quest={quest} />
           <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
           <DomainMap zones={world.zones} />
           <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
@@ -94,6 +104,69 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
         </aside>
       </div>
     </PageShell>
+  )
+}
+
+/** The seven-day path on the home screen: where you are, and the next scene. */
+function DefiPanel({ quest }: { quest: Quest }) {
+  const run = quest.defi
+  const next = defiNext(run)
+  const done = defiSolved(run)
+  const complete = defiComplete(run)
+  const day = defiDay(Math.min(next, DEFI_DAYS))!
+
+  return (
+    <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-[11px] leading-[1.8]">DÉFI · 7 JOURS</h2>
+        <span className="border-2 border-[#10201f]/20 px-1.5 py-0.5 font-display text-[9px] tracking-[0.06em] text-ink-soft">
+          {done} / {DEFI_DAYS}
+        </span>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+        <p className="text-[15px] font-semibold">{DEFI.title}</p>
+        <span className="text-[11.5px] text-ink-soft">{DEFI.audience}</span>
+      </div>
+      <p className="mt-1.5 text-[13.5px] leading-[1.4] text-ink-soft">{DEFI.hook}</p>
+
+      <ol className="mt-3 flex gap-1" aria-label={`Progression du défi, ${done} jour${done > 1 ? 's' : ''} sur ${DEFI_DAYS}`}>
+        {DEFI.days.map((it) => (
+          <li
+            key={it.day}
+            className={cx(
+              'h-2.5 flex-1 border-2',
+              defiRecord(run, it.day) ? 'border-[#10201f] bg-[#ffd166]' : it.day === next ? 'border-[#10201f] bg-white' : 'border-[#10201f]/25 bg-[#e6e0d0]',
+            )}
+          >
+            <span className="sr-only">
+              Jour {it.day} : {defiRecord(run, it.day) ? 'fait' : it.day === next ? 'à faire' : 'à venir'}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      {complete ? (
+        <p className="mt-3 text-[13.5px] leading-[1.4]">
+          <span className="font-semibold">Défi terminé.</span> Ta preuve est écrite : tu as résolu un cas que personne ne t’avait montré.
+        </p>
+      ) : (
+        <p className="mt-3 text-[13px] leading-[1.4]">
+          <span className="font-semibold">
+            Jour {day.day} · {day.title}
+          </span>{' '}
+          <span className="text-ink-soft">— {day.card.scene}</span>
+        </p>
+      )}
+
+      <Link
+        href="/defi"
+        className="mt-3 inline-flex min-h-10 items-center gap-1.5 border-2 border-[#10201f] bg-teal-900 px-3 text-[12.5px] font-semibold tracking-[0.04em] text-white uppercase shadow-[3px_3px_0_rgb(2_22_20/0.35)] hover:bg-teal-950"
+      >
+        {complete ? 'Voir ma preuve' : run ? 'Reprendre le défi' : 'Commencer le défi'}
+        <ArrowRight className="size-4" aria-hidden />
+      </Link>
+    </section>
   )
 }
 

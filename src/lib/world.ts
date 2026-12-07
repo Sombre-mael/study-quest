@@ -1,4 +1,5 @@
 import type { Item, LogEntry } from '../data'
+import { DEFI } from './defi'
 import { addDays, type ISODate } from './dates'
 import { DEFAULT_DOMAIN_ID, LIFE_DOMAINS, goalIdFromNotion, goalNotionId, isOpenGoal, type Card, type Play, type Quest, type QuizResult } from './quest'
 
@@ -66,6 +67,8 @@ export type Notion = {
   /** Days a notion is expected to hold, from the spaced encounters. */
   interval: number
   lastSeen: ISODate | null
+  /** The last day it was really worked on, whatever the interval says. */
+  practicedOn: ISODate | null
   /** Day it must be met again: last encounter + 1.5 × interval. */
   due: ISODate | null
   acts: number
@@ -95,7 +98,7 @@ export type Acte = {
   date: ISODate
   minutes: number
   title: string | null
-  source: 'planner' | 'epreuve' | 'palier'
+  source: 'planner' | 'epreuve' | 'palier' | 'premier-pas' | 'defi'
 }
 
 export type Attributes = {
@@ -261,6 +264,37 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
     })
   }
 
+  // The first step is an act in its own right: it happened, it is not study
+  // time, and a world where nothing happened is what it exists to replace.
+  // Zero minutes on purpose — the personnage moves, the stopwatch does not.
+  for (const step of input.quest?.firstSteps ?? []) {
+    if (!step.text.trim() || step.date > today) continue
+    acts.push({
+      id: `first:${step.date}`,
+      zoneId: terrainZone().id,
+      notionId: null,
+      date: step.date,
+      minutes: 0,
+      title: step.text.trim(),
+      source: 'premier-pas',
+    })
+  }
+
+  // A solved day of the seven-day path is the same kind of act: one scene
+  // answered, no minutes invented, and the map remembers the day it happened.
+  for (const day of input.quest?.defi?.days ?? []) {
+    if (day.date > today) continue
+    acts.push({
+      id: `defi:${day.day}:${day.date}`,
+      zoneId: terrainZone().id,
+      notionId: null,
+      date: day.date,
+      minutes: 0,
+      title: DEFI.title,
+      source: 'defi',
+    })
+  }
+
   // A ticked palier is real work too: it counts as an act, without minutes,
   // so a quest can move before it has a single card.
   for (const goal of openGoals) {
@@ -293,6 +327,7 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
       state: 'fog',
       interval: 0,
       lastSeen: null,
+      practicedOn: null,
       due: null,
       acts: 0,
       minutes: 0,
@@ -386,6 +421,7 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
     const own = acts.filter((act) => act.notionId === notion.id)
     notion.acts = own.length
     notion.minutes = own.reduce((total, act) => total + act.minutes, 0)
+    notion.practicedOn = own.length ? own[own.length - 1]!.date : null
     notion.cards = cardsByNotion.get(notion.id) ?? []
     notion.lastResult = lastPlayByNotion.get(notion.id)?.result ?? null
     // Work really done on a quest (a session, a palier) is proof it is no

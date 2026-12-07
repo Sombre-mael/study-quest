@@ -22,6 +22,7 @@ import { AppHeader, ViewSwitcher, type PlannerView } from './AppHeader'
 import { Board } from './Board'
 import { CharacterPage } from './CharacterPage'
 import { ChestReveal } from './ChestReveal'
+import { DefiPage } from './DefiPage'
 import { FocusTimer } from './FocusTimer'
 import { LevelUpBanner } from './GameHud'
 import { Hero } from './Hero'
@@ -348,6 +349,12 @@ export function App() {
     page = (
       <main id="main" className="relative z-10 flex flex-1 flex-col">
         <WorldPage items={items} log={log} quest={quest} today={today} onSaveQuest={saveQuest} />
+      </main>
+    )
+  } else if (path === '/defi') {
+    page = (
+      <main id="main" className="relative z-10 flex flex-1 flex-col">
+        <DefiPage quest={quest} today={today} onSaveQuest={saveQuest} />
       </main>
     )
   } else if (path === '/revue') {

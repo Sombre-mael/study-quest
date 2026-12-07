@@ -328,6 +328,8 @@ export function seedQuest(today: ISODate): Quest {
   return {
     goals,
     cards,
+    firstSteps: [],
+    defi: null,
     plays: [
       {
         id: 'seed-play-1',

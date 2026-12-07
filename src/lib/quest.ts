@@ -1,4 +1,5 @@
 import type { IconKey } from '../data'
+import { normalizeDefi, type DefiRun } from './defi'
 import { diffDays, isISODate, type ISODate } from './dates'
 import { uid } from './format'
 import type { NotionState } from './world'
@@ -173,11 +174,22 @@ export type NotionMemory = {
   lastAudace: ISODate | null
 }
 
+/**
+ * The first real gesture, done before any card exists: one action, ninety
+ * seconds, no quiz. One entry per day it was really done, so the world keeps
+ * every evening and the words can be read back tomorrow.
+ */
+export type FirstStep = { date: ISODate; text: string }
+
 export type Quest = {
   /** What the player wants to become, one quest per objective. */
   goals: Goal[]
   cards: Card[]
   plays: Play[]
+  /** Every time the first step was really done, oldest first. */
+  firstSteps: FirstStep[]
+  /** The seven-day path: its scenes, its choices and its proof. */
+  defi: DefiRun | null
   /** The last weekly review of each quest, keyed by goal id. */
   reviews: Record<string, GoalReview>
   memory: Record<string, NotionMemory>
@@ -187,7 +199,7 @@ export type Quest = {
 }
 
 export function emptyQuest(): Quest {
-  return { goals: [], cards: [], plays: [], reviews: {}, memory: {}, aspirations: [], emblem: 'star' }
+  return { goals: [], cards: [], plays: [], firstSteps: [], defi: null, reviews: {}, memory: {}, aspirations: [], emblem: 'star' }
 }
 
 export function makeGoal(input: {
@@ -280,6 +292,8 @@ export type PlayOutcome = {
   memory: NotionMemory
   audace: number
   won: boolean
+  /** Won, but the notion was already met today: practice, not new ground. */
+  practiced: boolean
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10
@@ -289,9 +303,15 @@ const round1 = (n: number) => Math.round(n * 10) / 10
  * mastery from 21 days), a failure sends the notion back to the fog with an
  * interval of 1. Audace is paid once for a first attack, then once a week
  * while the notion is fog.
+ *
+ * The interval only grows on a day the notion was not already met. Repeating
+ * a win the same evening is real practice — it still writes its act and its
+ * minutes — but it cannot make the notion hold longer, so four runs in one
+ * day can no longer declare it mastered. Mastery means: another day, no help.
  */
 export function applyPlay(quest: Quest, notion: PlaySubject, score: { correct: number; total: number }, date: ISODate): PlayOutcome {
-  const previous: NotionMemory = quest.memory[notion.id] ?? {
+  const record = quest.memory[notion.id]
+  const previous: NotionMemory = record ?? {
     state: notion.state,
     interval: Math.max(1, notion.interval || 1),
     lastSeen: notion.lastSeen ?? date,
@@ -300,8 +320,16 @@ export function applyPlay(quest: Quest, notion: PlaySubject, score: { correct: n
   }
   const total = Math.max(1, score.total)
   const won = score.correct / total >= PASS_RATIO
-  const interval = won ? Math.min(60, Math.max(2, round1(previous.interval * 2.2))) : 1
+  // A notion that has never been met has no day behind it; its first win is
+  // new ground, even though its fallback `lastSeen` is today.
+  const alreadyMetToday = !!record && record.lastSeen === date
+  const interval = won
+    ? alreadyMetToday
+      ? Math.max(2, previous.interval)
+      : Math.min(60, Math.max(2, round1(previous.interval * 2.2)))
+    : 1
   const state: NotionState = won ? (interval >= 21 ? 'mastered' : 'seen') : 'fog'
+  const practiced = won && alreadyMetToday
 
   const unseen = notion.acts === 0 && !quest.memory[notion.id]
   const fogBefore = notion.state === 'fog'
@@ -334,6 +362,7 @@ export function applyPlay(quest: Quest, notion: PlaySubject, score: { correct: n
     memory,
     audace,
     won,
+    practiced,
   }
 }
 
@@ -425,10 +454,25 @@ export function normalizeQuest(raw: unknown): Quest {
     .filter((a): a is string => typeof a === 'string')
     .slice(0, 3)
 
+  // One completion per day: an imported file cannot pay twice for the same
+  // evening, and the first version's single `firstStep` is still read.
+  const legacy = value as Partial<Quest> & { firstStep?: unknown }
+  const rawSteps: unknown[] = Array.isArray(value.firstSteps) ? value.firstSteps : legacy.firstStep ? [legacy.firstStep] : []
+  const byDate = new Map<string, FirstStep>()
+  for (const raw of rawSteps) {
+    if (!raw || typeof raw !== 'object') continue
+    const step = raw as Partial<FirstStep>
+    if (typeof step.date !== 'string' || !isISODate(step.date) || typeof step.text !== 'string' || !step.text.trim()) continue
+    byDate.set(step.date, { date: step.date, text: step.text.trim().slice(0, 160) })
+  }
+  const firstSteps = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date))
+
   return {
     goals,
     cards,
     plays,
+    firstSteps,
+    defi: normalizeDefi(value.defi),
     reviews,
     memory,
     aspirations,

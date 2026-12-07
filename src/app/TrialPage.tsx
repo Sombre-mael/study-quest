@@ -138,7 +138,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 
   return (
     <PageShell>
-      <TrialHeader notion={notion} zone={zone} goal={goal} />
+      <TrialHeader notion={notion} zone={zone} goal={goal} today={today} />
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-5">
@@ -249,6 +249,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
             <ul className="mt-4 grid gap-1.5 border-t-2 border-line pt-3 text-[12.5px] text-ink-soft">
               <li>Cinq cartes au plus par passage.</li>
               <li>Trois sur cinq suffisent à faire avancer la quête.</li>
+              <li>La maîtrise demande une réussite un autre jour, sans regarder.</li>
               <li>Un échec la rendort, mais rapporte de la constance.</li>
               <li>Rien n’est écrit avant la dernière réponse.</li>
             </ul>
@@ -260,6 +261,16 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
             <p className="mt-2 text-[13px] text-ink-soft">
               Intervalle {fr(Math.max(1, notion.interval))} jour{Math.max(1, notion.interval) > 1 ? 's' : ''}
               {notion.due ? ` · à revoir le ${longDayLabel(notion.due)}` : ''}.
+            </p>
+            {/* Practising and holding are told apart: this line reads the acts,
+                the interval above only grows on a new day. */}
+            <p className="mt-1.5 text-[12.5px] font-semibold text-teal-900">
+              {notion.practicedOn === today
+                ? 'Pratiqué aujourd’hui'
+                : notion.practicedOn
+                  ? `Dernière pratique le ${longDayLabel(notion.practicedOn)}`
+                  : 'Pas encore pratiqué'}
+              <span className="font-normal text-ink-soft"> · c’est l’acte, pas l’intervalle</span>
             </p>
             <p className="mt-2 text-[12.5px] text-ink-soft">
               {notion.state === 'fog'
@@ -349,7 +360,7 @@ function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange:
   )
 }
 
-function TrialHeader({ notion, zone, goal }: { notion: Notion; zone: Zone; goal?: Goal }) {
+function TrialHeader({ notion, zone, goal, today }: { notion: Notion; zone: Zone; goal?: Goal; today: string }) {
   const tint = zone.color ?? '#94a3a2'
   const Icon = zone.icon ? subjectIcons[zone.icon as keyof typeof subjectIcons] : Compass
   return (
@@ -376,6 +387,11 @@ function TrialHeader({ notion, zone, goal }: { notion: Notion; zone: Zone; goal?
         {STATE_LABEL[notion.state]} · {notion.acts} acte{notion.acts > 1 ? 's' : ''} · {notion.cards.length} carte
         {notion.cards.length > 1 ? 's' : ''}
       </p>
+      {notion.practicedOn === today && (
+        <p className="mt-2 inline-flex items-center border-2 border-[#ffd166]/60 px-2 py-0.5 font-display text-[9px] tracking-[0.1em] text-[#ffd166] uppercase">
+          Pratiqué aujourd’hui
+        </p>
+      )}
     </header>
   )
 }
@@ -461,7 +477,10 @@ function Result({ stage, notion, zone, goal, onReplay }: {
   const target = after.zones.flatMap((z) => z.notions).find((n) => n.id === notion.id)
   const state = target?.state ?? outcome.memory.state
   const mastered = state === 'mastered'
-  const panel = outcome.won ? (mastered ? '#ffd166' : '#eeebfb') : '#fdecec'
+  // A win on a notion already met today is practice: it counts as an act and
+  // as minutes, but it cannot push the notion towards mastery.
+  const practiced = outcome.practiced && !mastered
+  const panel = outcome.won ? (mastered ? '#ffd166' : practiced ? '#eef6f5' : '#eeebfb') : '#fdecec'
   const tint = zone.color ?? '#94a3a2'
 
   return (
@@ -474,7 +493,13 @@ function Result({ stage, notion, zone, goal, onReplay }: {
             </span>
             <div className="min-w-0">
               <h1 className="font-display text-[13px] leading-[1.6]">
-                {outcome.won ? (mastered ? 'LA QUÊTE S’ALLUME' : 'LA QUÊTE AVANCE') : 'LA QUÊTE SE RENDORT'}
+                {outcome.won
+                  ? mastered
+                    ? 'LA QUÊTE S’ALLUME'
+                    : practiced
+                      ? 'PRATIQUÉ AUJOURD’HUI'
+                      : 'LA QUÊTE AVANCE'
+                  : 'LA QUÊTE SE RENDORT'}
               </h1>
               <p className="mt-1 text-[13px] text-ink-soft">
                 {play.correct} / {play.total} cartes tenues · {play.minutes} min
@@ -488,13 +513,20 @@ function Result({ stage, notion, zone, goal, onReplay }: {
           </p>
           <p className="mt-2 text-[15px]">
             {outcome.won
-              ? `La notion tient maintenant ${fr(outcome.memory.interval)} jour${outcome.memory.interval > 1 ? 's' : ''}.`
+              ? practiced
+                ? `Déjà rencontrée aujourd’hui : l’intervalle reste à ${fr(outcome.memory.interval)} jour${outcome.memory.interval > 1 ? 's' : ''}. Réussir deux fois le même soir prouve l’effort, pas la durée.`
+                : `La notion tient maintenant ${fr(outcome.memory.interval)} jour${outcome.memory.interval > 1 ? 's' : ''}.`
               : 'Ce qui était su s’efface : la quête retourne au brouillard, et reste jouable.'}
           </p>
           <p className="mt-1 text-[13px] text-ink-soft">
             État : {STATE_LABEL[state]} · intervalle {fr(outcome.memory.interval)} j
             {target?.due ? ` · prochaine rencontre le ${longDayLabel(target.due)}` : ''}.
           </p>
+          {outcome.won && !mastered && (
+            <p className="mt-3 border-t-2 border-[#10201f]/15 pt-2 text-[13.5px] leading-[1.45] font-semibold text-teal-900">
+              Demain, refais-le sans regarder : la maîtrise demande une réussite un autre jour.
+            </p>
+          )}
         </section>
 
         {!outcome.won && goal?.identity && (
