@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Cloud, Compass, Pause, Play, Plus, RotateCcw, Share2, Sparkles, Star, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Cloud, Compass, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
@@ -7,7 +7,7 @@ import { IconButton } from '../components/IconButton'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
-import { DEFI, DEFI_DAYS, defiComplete, defiDay, defiNext, defiRecord, defiSolved } from '../lib/defi'
+import { DEFI_DAYS, defiComplete, defiNext, defiPlan, defiRecord, defiSolved } from '../lib/defi'
 import { longDayLabel } from '../lib/dates'
 import { formatDuration } from '../lib/format'
 import {
@@ -113,7 +113,10 @@ function DefiPanel({ quest }: { quest: Quest }) {
   const next = defiNext(run)
   const done = defiSolved(run)
   const complete = defiComplete(run)
-  const day = defiDay(Math.min(next, DEFI_DAYS))!
+  // The scenery is the player's; without a run, the panel shows the default
+  // one so the first scene still has something to invite them with.
+  const plan = defiPlan(run?.example)
+  const day = plan.days.find((it) => it.day === Math.min(next, DEFI_DAYS))!
 
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
@@ -125,13 +128,15 @@ function DefiPanel({ quest }: { quest: Quest }) {
       </div>
 
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-        <p className="text-[15px] font-semibold">{DEFI.title}</p>
-        <span className="text-[11.5px] text-ink-soft">{DEFI.audience}</span>
+        <p className="text-[15px] font-semibold">{plan.title}</p>
       </div>
-      <p className="mt-1.5 text-[13.5px] leading-[1.4] text-ink-soft">{DEFI.hook}</p>
+      <p className="mt-1.5 text-[13.5px] leading-[1.4] text-ink-soft">{plan.hook}</p>
+      <p className="mt-1.5 text-[12.5px] text-ink-soft">
+        Ton exemple · <span className="font-semibold text-ink">{plan.example.where}</span>
+      </p>
 
       <ol className="mt-3 flex gap-1" aria-label={`Progression du défi, ${done} jour${done > 1 ? 's' : ''} sur ${DEFI_DAYS}`}>
-        {DEFI.days.map((it) => (
+        {plan.days.map((it) => (
           <li
             key={it.day}
             className={cx(
@@ -159,13 +164,23 @@ function DefiPanel({ quest }: { quest: Quest }) {
         </p>
       )}
 
-      <Link
-        href="/defi"
-        className="mt-3 inline-flex min-h-10 items-center gap-1.5 border-2 border-[#10201f] bg-teal-900 px-3 text-[12.5px] font-semibold tracking-[0.04em] text-white uppercase shadow-[3px_3px_0_rgb(2_22_20/0.35)] hover:bg-teal-950"
-      >
-        {complete ? 'Voir ma preuve' : run ? 'Reprendre le défi' : 'Commencer le défi'}
-        <ArrowRight className="size-4" aria-hidden />
-      </Link>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Link
+          href="/defi"
+          className="inline-flex min-h-10 items-center gap-1.5 border-2 border-[#10201f] bg-teal-900 px-3 text-[12.5px] font-semibold tracking-[0.04em] text-white uppercase shadow-[3px_3px_0_rgb(2_22_20/0.35)] hover:bg-teal-950"
+        >
+          {complete ? 'Voir ma preuve' : run ? 'Reprendre le défi' : 'Choisir mon exemple'}
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
+        {run && (
+          <Link
+            href="/defi"
+            className="inline-flex min-h-10 items-center gap-1.5 border-2 border-[#10201f]/25 bg-white px-3 text-[12.5px] font-semibold text-ink hover:bg-[#fff8e6]"
+          >
+            <Pencil className="size-3.5" aria-hidden /> Changer mon exemple
+          </Link>
+        )}
+      </div>
     </section>
   )
 }

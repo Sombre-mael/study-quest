@@ -1,5 +1,5 @@
 import type { Item, LogEntry } from '../data'
-import { DEFI } from './defi'
+import { DEFI_TITLE } from './defi'
 import { addDays, type ISODate } from './dates'
 import { DEFAULT_DOMAIN_ID, LIFE_DOMAINS, goalIdFromNotion, goalNotionId, isOpenGoal, type Card, type Play, type Quest, type QuizResult } from './quest'
 
@@ -290,7 +290,7 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
       notionId: null,
       date: day.date,
       minutes: 0,
-      title: DEFI.title,
+      title: DEFI_TITLE,
       source: 'defi',
     })
   }

@@ -1,21 +1,26 @@
-import { ArrowRight, Check, Compass, Flag, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, Compass, Flag, Pencil, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '../components/Button'
 import { longDayLabel } from '../lib/dates'
 import {
-  DEFI,
   DEFI_CARD_LIMIT,
   DEFI_DAYS,
+  DEFI_DEFAULT_EXAMPLE,
+  DEFI_EXAMPLES,
   defiComplete,
-  defiDay,
+  defiExample,
   defiNext,
+  defiPlan,
   defiRecord,
   defiSolved,
+  setDefiExample,
   solveDefiDay,
+  startDefi,
   type DefiCard,
   type DefiChoice,
   type DefiDay,
+  type DefiExample,
   type DefiRun,
 } from '../lib/defi'
 import type { Quest } from '../lib/quest'
@@ -26,16 +31,22 @@ import { PageShell } from './PageShell'
 // situation (never "Module 1"), two choices and an immediate consequence. The
 // last day is a written proof: no choices, no hint, just what you can do.
 // Progress lives in the save, so coming back never restarts the week.
+//
+// The scene is written by the player: the first screen asks where it happens
+// and what cannot exist twice, and every card is rewritten around it. Changing
+// the example later leaves the solved days untouched.
 
 export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: string; onSaveQuest: (quest: Quest) => void }) {
   const run = quest.defi
+  const plan = useMemo(() => defiPlan(run?.example), [run?.example])
   const next = defiNext(run)
   const done = defiSolved(run)
   const complete = defiComplete(run)
   // After a solved mission, "la suite" moves on without leaving the page; a
   // reload recomputes the same day from the save.
   const [ahead, setAhead] = useState<number | null>(null)
-  const day = defiDay(Math.min(ahead ?? next, DEFI_DAYS))!
+  const [changing, setChanging] = useState(false)
+  const day = plan.days.find((it) => it.day === Math.min(ahead ?? next, DEFI_DAYS))!
 
   const save = (result: DefiRun) => onSaveQuest({ ...quest, defi: result })
 
@@ -45,10 +56,26 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
         <p className="text-[12px] font-semibold tracking-[0.18em] text-[#ffd166] uppercase">Défi · 7 jours</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-[clamp(22px,6vw,30px)] leading-[1.25] text-white">{DEFI.title}</h1>
-            <p className="mt-2 max-w-[54ch] text-[15px] text-white/85">{DEFI.hook}</p>
-            <p className="mt-1.5 text-[12.5px] text-white/65">
-              {DEFI.audience} · {done} / {DEFI_DAYS} missions · une mission par jour, tu peux avancer plus vite : rien ne se perd.
+            <h1 className="font-display text-[clamp(22px,6vw,30px)] leading-[1.25] text-white">{plan.title}</h1>
+            <p className="mt-2 max-w-[54ch] text-[15px] text-white/85">{plan.hook}</p>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-white/65">
+              <span>
+                Ton exemple · <span className="font-semibold text-white">{plan.example.where}</span>
+              </span>
+              {run && (
+                <button
+                  type="button"
+                  onClick={() => setChanging((it) => !it)}
+                  className="inline-flex min-h-8 items-center gap-1.5 border-2 border-white/45 bg-white/10 px-2.5 text-[12px] font-semibold text-white hover:bg-white/20"
+                >
+                  <Pencil className="size-3.5" aria-hidden />
+                  Changer d’exemple
+                </button>
+              )}
+              <span aria-hidden>·</span>
+              <span>
+                {done} / {DEFI_DAYS} missions · une mission par jour, tu peux avancer plus vite : rien ne se perd.
+              </span>
             </p>
           </div>
           <span className="border-2 border-[#10201f] bg-white px-3 py-1.5 font-display text-[11px] text-teal-900 shadow-[3px_3px_0_rgb(2_22_20/0.45)]">
@@ -57,39 +84,150 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
         </div>
       </header>
 
-      <WeekStrip run={run} next={next} />
-
-      {complete ? (
-        <Finished quest={quest} run={run} today={today} onSaveQuest={onSaveQuest} />
+      {!run ? (
+        <ExamplePicker
+          onSubmit={(example) => {
+            save(startDefi(example, today))
+          }}
+        />
+      ) : changing ? (
+        <ExamplePicker
+          current={run.example}
+          onCancel={() => setChanging(false)}
+          onSubmit={(example) => {
+            save(setDefiExample(run, example))
+            setChanging(false)
+          }}
+        />
       ) : (
-        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <Mission
-            key={day.day}
-            day={day}
-            run={run}
-            onSolve={(choiceId, answer) => {
-              save(solveDefiDay(run, day.day, { date: today, choiceId, answer }))
-              // Stay on the scene that was just solved: its consequence and
-              // the next scene are the reward, not an instant jump.
-              setAhead(day.day)
-            }}
-            onNext={() => setAhead(null)}
-          />
-          <aside className="grid gap-5">
-            <GainedList run={run} />
-            <ProofNote />
-          </aside>
-        </div>
+        <>
+          <WeekStrip run={run} next={next} days={plan.days} />
+
+          {complete ? (
+            <Finished quest={quest} run={run} today={today} days={plan.days} onSaveQuest={onSaveQuest} />
+          ) : (
+            <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <Mission
+                key={day.day}
+                day={day}
+                days={plan.days}
+                example={plan.example}
+                run={run}
+                onSolve={(choiceId, answer) => {
+                  save(solveDefiDay(run, day.day, { date: today, choiceId, answer }))
+                  // Stay on the scene that was just solved: its consequence and
+                  // the next scene are the reward, not an instant jump.
+                  setAhead(day.day)
+                }}
+                onNext={() => setAhead(null)}
+              />
+              <aside className="grid gap-5">
+                <GainedList run={run} days={plan.days} />
+                <ProofNote />
+              </aside>
+            </div>
+          )}
+        </>
       )}
     </PageShell>
   )
 }
 
+/** First screen: the scene is the player's, so it is written before day one. */
+function ExamplePicker({
+  current,
+  onSubmit,
+  onCancel,
+}: {
+  current?: DefiExample
+  onSubmit: (example: DefiExample) => void
+  onCancel?: () => void
+}) {
+  const [where, setWhere] = useState(current?.where ?? DEFI_DEFAULT_EXAMPLE.where)
+  const [thing, setThing] = useState(current?.thing ?? DEFI_DEFAULT_EXAMPLE.thing)
+  const clean = defiExample({ where, thing })
+
+  return (
+    <section className="on-light mt-5 border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
+      <h2 className="font-display text-[11px] leading-[1.8]">{current ? 'TON EXEMPLE, RÉÉCRIT' : 'SUR QUEL EXEMPLE TU JOUES ?'}</h2>
+      <p className="mt-1.5 text-[13.5px] leading-[1.45] text-ink-soft">
+        Le défi ne t’impose pas son décor. Dis où ça se passe et ce qui ne peut exister qu’une fois : les sept scènes parlent de ça.
+        {current ? ' Tes jours déjà faits ne bougent pas.' : ''}
+      </p>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {DEFI_EXAMPLES.map((it) => {
+          const picked = it.where === where && it.thing === thing
+          return (
+            <button
+              key={it.where}
+              type="button"
+              onClick={() => {
+                setWhere(it.where)
+                setThing(it.thing)
+              }}
+              className={[
+                'border-2 px-2 py-1 text-[11.5px] font-semibold shadow-[2px_2px_0_rgb(16_32_31/0.14)]',
+                picked ? 'border-[#10201f] bg-[#ffd166]' : 'border-[#10201f]/25 bg-white hover:bg-[#fff8e6]',
+              ].join(' ')}
+            >
+              {it.where}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="font-display text-[9px] tracking-[0.1em] text-ink-soft uppercase">Où ça se passe</span>
+          <input
+            value={where}
+            onChange={(e) => setWhere(e.target.value)}
+            maxLength={60}
+            placeholder="le club de grimpe"
+            className="mt-1 h-10 w-full border-2 border-[#10201f] bg-white px-2.5 text-[14px]"
+          />
+        </label>
+        <label className="block">
+          <span className="font-display text-[9px] tracking-[0.1em] text-ink-soft uppercase">Ce qui ne peut exister qu’une fois</span>
+          <input
+            value={thing}
+            onChange={(e) => setThing(e.target.value)}
+            maxLength={80}
+            placeholder="la dernière place du cours de 18 h"
+            className="mt-1 h-10 w-full border-2 border-[#10201f] bg-white px-2.5 text-[14px]"
+          />
+        </label>
+      </div>
+
+      <p className="mt-2 text-[12px] leading-[1.45] text-ink-soft">
+        Écris-le comme dans une phrase : « deux personnes ont obtenu <span className="font-semibold text-ink">{thing || '…'}</span> en même
+        temps ».
+      </p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button onClick={() => clean && onSubmit(clean)} disabled={!clean}>
+          {current ? 'Garder cet exemple' : 'Commencer le jour 1'} <ArrowRight aria-hidden />
+        </Button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="text-[13px] font-semibold text-ink-soft underline decoration-ink-soft/40 underline-offset-4 hover:text-ink"
+          >
+            Annuler
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
 /** The week at a glance: filled, today's, still ahead. Not a streak. */
-function WeekStrip({ run, next }: { run: DefiRun | null; next: number }) {
+function WeekStrip({ run, next, days }: { run: DefiRun | null; next: number; days: DefiDay[] }) {
   return (
     <ol className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2">
-      {DEFI.days.map((it) => {
+      {days.map((it) => {
         const record = defiRecord(run, it.day)
         const current = !record && it.day === next
         return (
@@ -124,11 +262,15 @@ function WeekStrip({ run, next }: { run: DefiRun | null; next: number }) {
  */
 function Mission({
   day,
+  days,
+  example,
   run,
   onSolve,
   onNext,
 }: {
   day: DefiDay
+  days: DefiDay[]
+  example: DefiExample
   run: DefiRun | null
   onSolve: (choiceId: string, answer?: string | null) => void
   onNext: () => void
@@ -143,10 +285,11 @@ function Mission({
   const guided = step === 2
   const choice = card.choices.find((it) => it.id === picked) ?? null
   const right = !!choice?.ok
+  const following = days.find((it) => it.day === day.day + 1)
 
   // A day solved earlier reads as a result; the same day just solved keeps
   // its consequence on screen (the save already happened above).
-  if (record && !right) return <Solved day={day} run={run} />
+  if (record && !right) return <Solved day={day} run={run} following={following} />
 
   const choose = (it: DefiChoice) => {
     setPicked(it.id)
@@ -172,7 +315,8 @@ function Mission({
         </span>
       </div>
 
-      <p className="mt-3 border-2 border-[#10201f] bg-[#fff8e6] px-4 py-4 text-[16px] leading-[1.45] font-semibold">{card.scene}</p>
+      <p className="mt-1.5 font-display text-[9px] tracking-[0.1em] text-teal-900 uppercase">Ton exemple · {example.where}</p>
+      <p className="mt-1 border-2 border-[#10201f] bg-[#fff8e6] px-4 py-4 text-[16px] leading-[1.45] font-semibold">{card.scene}</p>
 
       {proof ? (
         <ProofForm prompt={proof.prompt} answer={answer} setAnswer={setAnswer} onSubmit={() => onSolve('proof', answer)} />
@@ -252,9 +396,10 @@ function Mission({
         <Solved
           day={day}
           run={run}
+          following={following}
           after
           onNext={
-            defiDay(day.day + 1) && !defiRecord(run, day.day + 1)
+            following && !defiRecord(run, following.day)
               ? () => {
                   onNext()
                 }
@@ -267,9 +412,20 @@ function Mission({
 }
 
 /** What the day just made true, and the scene that comes next. */
-function Solved({ day, run, after = false, onNext }: { day: DefiDay; run: DefiRun | null; after?: boolean; onNext?: () => void }) {
+function Solved({
+  day,
+  run,
+  following,
+  after = false,
+  onNext,
+}: {
+  day: DefiDay
+  run: DefiRun | null
+  following?: DefiDay
+  after?: boolean
+  onNext?: () => void
+}) {
   const record = defiRecord(run, day.day)
-  const following = defiDay(day.day + 1)
   return (
     <div className={after ? 'mt-4 border-t-2 border-line pt-4' : ''}>
       {!after && record && (
@@ -343,10 +499,22 @@ function ProofForm({
 }
 
 /** After the seventh day: the proof, the recap, and what it is worth. */
-function Finished({ quest, run, today, onSaveQuest }: { quest: Quest; run: DefiRun | null; today: string; onSaveQuest: (quest: Quest) => void }) {
+function Finished({
+  quest,
+  run,
+  today,
+  days,
+  onSaveQuest,
+}: {
+  quest: Quest
+  run: DefiRun | null
+  today: string
+  days: DefiDay[]
+  onSaveQuest: (quest: Quest) => void
+}) {
   const proof = defiRecord(run, DEFI_DAYS)
   const [draft, setDraft] = useState(proof?.answer ?? '')
-  const gains = useMemo(() => DEFI.days.map((it) => ({ day: it.day, title: it.title, gained: it.gained })), [])
+  const gains = useMemo(() => days.map((it) => ({ day: it.day, title: it.title, gained: it.gained })), [days])
 
   return (
     <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -366,7 +534,7 @@ function Finished({ quest, run, today, onSaveQuest }: { quest: Quest; run: DefiR
 
         <div className="mt-3 border-2 border-[#166534] bg-[#e3f5ec] px-4 py-3">
           <p className="font-display text-[9px] tracking-[0.1em] text-[#166534] uppercase">La réponse attendue</p>
-          <p className="mt-1.5 text-[13.5px] leading-[1.5]">{defiDay(DEFI_DAYS)!.proof!.model}</p>
+          <p className="mt-1.5 text-[13.5px] leading-[1.5]">{days.find((it) => it.day === DEFI_DAYS)?.proof?.model}</p>
         </div>
 
         {proof?.answer && (
@@ -422,8 +590,8 @@ function Finished({ quest, run, today, onSaveQuest }: { quest: Quest; run: DefiR
   )
 }
 
-function GainedList({ run }: { run: DefiRun | null }) {
-  const solved = DEFI.days.filter((it) => defiRecord(run, it.day))
+function GainedList({ run, days }: { run: DefiRun | null; days: DefiDay[] }) {
+  const solved = days.filter((it) => defiRecord(run, it.day))
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
       <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU SAIS DÉJÀ</h2>
@@ -458,7 +626,8 @@ function ProofNote() {
         infini.
       </p>
       <p className="mt-2 text-[13px] leading-[1.5]">
-        Le jour 7 ne donne aucun indice : tu écris ta solution au cas neuf. C’est la seule chose que ce défi promet.
+        L’exemple est le tien : le changer réécrit les scènes, jamais les jours déjà faits. Le jour 7 ne donne aucun indice : tu écris ta
+        solution au cas neuf.
       </p>
     </section>
   )

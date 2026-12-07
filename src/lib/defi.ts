@@ -9,8 +9,10 @@ import { uid } from './format'
 // three cards at most. The week's progress is stored in the save, so coming
 // back never means starting over.
 //
-// The first path is the dev club's API: it accepted two bookings for the last
-// seat. Each day moves from finding the race, to naming it, to proving a fix.
+// The scene is the player's: they name the place and the one thing that cannot
+// exist twice, and every card is written around it. The mechanism stays the
+// same — a check and a write that are not one gesture — because that is what
+// the week teaches; only the scenery is theirs.
 
 export type DefiChoice = {
   id: string
@@ -41,23 +43,54 @@ export type DefiDay = {
   proof?: { prompt: string; model: string }
 }
 
+/**
+ * The scenery the player brings: where it happens, and the one thing that
+ * cannot be given twice. `where` is shown as a label; `thing` is written into
+ * the scenes as a definite noun phrase, so it must read as one.
+ */
+export type DefiExample = { where: string; thing: string }
+
 export const DEFI_ID = 'derniere-place'
 export const DEFI_DAYS = 7
 /** A passed card moves to the next format; there is never a fourth. */
 export const DEFI_CARD_LIMIT = 3
+export const DEFI_TITLE = 'La même place, deux fois'
 
-export const DEFI = {
-  id: DEFI_ID,
-  title: 'La dernière place',
-  hook: 'Ton API accepte deux réservations pour la dernière place. Tu corriges quoi ?',
-  audience: 'Club dev · API de réservation',
-  days: [
+export const DEFI_DEFAULT_EXAMPLE: DefiExample = {
+  where: 'le club de grimpe',
+  thing: 'la dernière place du cours de 18 h',
+}
+
+/** Three ready-made scenes, to start without writing a word. */
+export const DEFI_EXAMPLES: DefiExample[] = [
+  DEFI_DEFAULT_EXAMPLE,
+  { where: 'la boutique de vinyles', thing: 'le dernier exemplaire du tirage' },
+  { where: 'le cabinet de kiné', thing: 'le dernier créneau du mardi' },
+]
+
+/** Trims a written example; anything too short is not an example yet. */
+export function defiExample(raw: unknown): DefiExample | null {
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as Partial<DefiExample>
+  const where = typeof value.where === 'string' ? value.where.trim().replace(/\s+/g, ' ').slice(0, 60) : ''
+  const thing = typeof value.thing === 'string' ? value.thing.trim().replace(/\s+/g, ' ').slice(0, 80) : ''
+  if (where.length < 2 || thing.length < 3) return null
+  return { where, thing }
+}
+
+/**
+ * The seven scenes, written for one example. Nothing here is stored except the
+ * example itself: changing it rewrites the week, it never rewrites progress.
+ */
+export function defiDays(example?: DefiExample | null): DefiDay[] {
+  const { thing } = defiExample(example) ?? DEFI_DEFAULT_EXAMPLE
+
+  return [
     {
       day: 1,
       title: 'Repérer le bug',
       card: {
-        scene:
-          'Vendredi 18 h 02. L’API du club vient d’accepter deux réservations pour la dernière place du cours de grimpe. Les deux personnes ont reçu un e-mail de confirmation. La salle n’a qu’un seul mur.',
+        scene: `Vendredi 18 h 02. Deux personnes viennent d’obtenir ${thing} en même temps. Les deux ont reçu une confirmation.`,
         question: 'Tu ouvres le code. Par où tu commences ?',
         choices: [
           {
@@ -69,16 +102,16 @@ export const DEFI = {
           },
           {
             id: 'route',
-            label: 'Par la route serveur : le moment où elle vérifie la place, puis l’écrit.',
+            label: 'Par la route serveur : le moment où elle vérifie que c’est libre, puis l’écrit.',
             ok: true,
             verdict:
-              'Deux requêtes lisent « 1 place libre » avant que l’une des deux n’écrive. La place est vendue deux fois entre la lecture et l’écriture.',
+              'Deux requêtes lisent « c’est libre » avant que l’une des deux n’écrive. L’accord est donné deux fois entre la lecture et l’écriture.',
           },
         ],
       },
       alt: {
         scene:
-          'Deux requêtes arrivent à 18:02:07.412 et 18:02:07.418. Toutes les deux lisent places_restantes = 1. Toutes les deux écrivent 0.',
+          'Deux requêtes arrivent à 18:02:07.412 et 18:02:07.418. Toutes les deux lisent restantes = 1. Toutes les deux écrivent 0.',
         question: 'Qu’est-ce que cette trace prouve ?',
         choices: [
           {
@@ -97,15 +130,14 @@ export const DEFI = {
           },
         ],
       },
-      hint: 'Regarde l’ordre : lire, décider, écrire. Deux lectures peuvent-elles voir la même place ?',
+      hint: 'Regarde l’ordre : lire, décider, écrire. Deux lectures peuvent-elles voir la même chose libre ?',
       gained: 'Tu as trouvé la course : la vérification et l’écriture ne sont pas un seul geste.',
     },
     {
       day: 2,
       title: 'Choisir où corriger',
       card: {
-        scene:
-          'Tu sais maintenant que deux requêtes peuvent lire la même place libre. Il faut choisir un endroit qui les empêche de gagner toutes les deux.',
+        scene: `Tu sais maintenant que deux requêtes peuvent lire ${thing} comme encore libre. Il faut un endroit qui les empêche de gagner toutes les deux.`,
         question: 'Où poses-tu la correction ?',
         choices: [
           {
@@ -120,7 +152,7 @@ export const DEFI = {
             label: 'Côté base : une contrainte qui refuse la deuxième écriture.',
             ok: true,
             verdict:
-              'La base est le seul endroit que les deux requêtes traversent. Une contrainte UNIQUE sur (cours, place) transforme la course en refus propre.',
+              'La base est le seul endroit que les deux requêtes traversent. Une contrainte UNIQUE sur la ligne concernée transforme la course en refus propre.',
           },
         ],
       },
@@ -133,8 +165,7 @@ export const DEFI = {
             id: 'browser',
             label: 'Dans le navigateur, avant l’envoi.',
             ok: false,
-            verdict:
-              'Le navigateur ne voit rien des autres clients. Ici, c’est la condition de l’écriture qui tranche.',
+            verdict: 'Le navigateur ne voit rien des autres clients. Ici, c’est la condition de l’écriture qui tranche.',
           },
           {
             id: 'atomic',
@@ -212,7 +243,7 @@ export const DEFI = {
           },
           {
             id: 'sql',
-            label: 'Deux écritures simultanées sur la même place, et regarder laquelle échoue.',
+            label: 'Deux écritures simultanées sur la même ligne, et regarder laquelle échoue.',
             ok: true,
             verdict:
               'La deuxième doit recevoir une erreur de contrainte, pas un succès silencieux. C’est ça, la preuve : la règle tient sur la donnée.',
@@ -221,7 +252,7 @@ export const DEFI = {
       },
       alt: {
         scene:
-          'Ton test insère deux fois la place 12. La première insertion passe, la seconde renvoie l’erreur 23505 (violation d’unicité).',
+          'Ton test insère deux fois la ligne 12. La première insertion passe, la seconde renvoie l’erreur 23505 (violation d’unicité).',
         question: 'Que fais-tu de ce résultat ?',
         choices: [
           {
@@ -235,8 +266,7 @@ export const DEFI = {
             id: 'retry',
             label: 'Je réessaie jusqu’à ce que la seconde passe aussi.',
             ok: false,
-            verdict:
-              'La seconde ne doit jamais passer. Réessayer, c’est souhaiter que le bug revienne.',
+            verdict: 'La seconde ne doit jamais passer. Réessayer, c’est souhaiter que le bug revienne.',
           },
         ],
       },
@@ -248,55 +278,54 @@ export const DEFI = {
       title: 'Réparer sans casser',
       card: {
         scene:
-          'La contrainte fait maintenant remonter une erreur 500. La personne lit « une erreur est survenue » alors que la place est simplement prise.',
+          'La contrainte fait maintenant remonter une erreur 500. La personne lit « une erreur est survenue » alors qu’il n’y avait plus rien à donner.',
         question: 'Que fais-tu de cette erreur ?',
         choices: [
           {
             id: 'conflict',
-            label: 'J’en fais une réponse claire : « cette place vient d’être prise ».',
+            label: 'J’en fais une réponse claire : « ce n’est plus disponible ».',
             ok: true,
             verdict:
-              'Une contrainte qui gagne est une bonne nouvelle : la réservation est refusée proprement, et la personne sait pourquoi.',
+              'Une contrainte qui gagne est une bonne nouvelle : la demande est refusée proprement, et la personne sait pourquoi.',
           },
           {
             id: 'loop',
             label: 'Je l’attrape et je réessaie jusqu’à ce que ça passe.',
             ok: false,
             verdict:
-              'Réessayer sur une place pleine tourne en boucle. On ne réessaie pas un refus définitif.',
+              'Réessayer sur quelque chose de déjà pris tourne en boucle. On ne réessaie pas un refus définitif.',
           },
         ],
       },
       alt: {
         scene:
-          'Deux clients cliquent en même temps. L’un reçoit 201 Created, l’autre 409 Conflict avec le message « place prise ».',
+          'Deux clients cliquent en même temps. L’un reçoit 201 Created, l’autre 409 Conflict avec le message « plus disponible ».',
         question: 'Quel est ton verdict ?',
         choices: [
           {
             id: 'wanted',
-            label: 'C’est le comportement voulu : une seule place, deux réponses honnêtes.',
+            label: 'C’est le comportement voulu : une seule chose accordée, deux réponses honnêtes.',
             ok: true,
             verdict:
-              'Le 409 n’est pas une panne, c’est une règle qui a tenu. Le client peut proposer une autre place.',
+              'Le 409 n’est pas une panne, c’est une règle qui a tenu. Le client peut proposer autre chose.',
           },
           {
             id: 'both200',
             label: 'Il faut renvoyer 200 aux deux pour éviter les plaintes.',
             ok: false,
             verdict:
-              'Un 200 aux deux, c’est le bug d’origine avec de meilleures manières. La deuxième personne n’a pas de place.',
+              'Un 200 aux deux, c’est le bug d’origine avec de meilleures manières. La deuxième personne n’a rien.',
           },
         ],
       },
-      hint: 'Une place déjà prise n’est pas une panne. Comment le dire sans mentir au client ?',
+      hint: 'Une chose déjà prise n’est pas une panne. Comment le dire sans mentir au client ?',
       gained: 'Tu sais rendre un refus lisible au lieu d’une erreur serveur.',
     },
     {
       day: 6,
       title: 'Suivre le cas voisin',
       card: {
-        scene:
-          'Même API, autre route : une annulation rend la place, puis deux personnes la reprennent dans la même seconde. Ton correctif d’hier ne couvre peut-être pas ce chemin.',
+        scene: `Même API, autre route : une annulation remet ${thing} en jeu, puis deux personnes se jettent dessus dans la même seconde. Ton correctif d’hier ne couvre peut-être pas ce chemin.`,
         question: 'Que vérifies-tu en premier ?',
         choices: [
           {
@@ -316,40 +345,38 @@ export const DEFI = {
         ],
       },
       alt: {
-        scene:
-          'Le code d’annulation : UPDATE places SET restantes = restantes + 1 WHERE id = 12. Aucune borne n’est vérifiée.',
+        scene: 'Le code d’annulation : UPDATE places SET restantes = restantes + 1 WHERE id = 12. Aucune borne n’est vérifiée.',
         question: 'Qu’est-ce qui manque ?',
         choices: [
           {
             id: 'bound',
-            label: 'Une borne : cette écriture peut dépasser la capacité de la salle.',
+            label: 'Une borne : cette écriture peut dépasser ce qui existe vraiment.',
             ok: true,
             verdict:
-              'Une place libérée une fois rendue deux fois ouvre une place fantôme. La règle doit tenir dans les deux sens.',
+              'Une chose rendue deux fois crée un doublon fantôme. La règle doit tenir dans les deux sens.',
           },
           {
             id: 'nothing',
             label: 'Rien : +1 est toujours sûr après une annulation.',
             ok: false,
             verdict:
-              'Deux annulations pour une même réservation, et la salle contient plus de places qu’elle n’en a.',
+              'Deux annulations pour une même réservation, et il y a plus de choses disponibles qu’il n’en existait.',
           },
         ],
       },
-      hint: 'La place revient par une autre porte. La règle y est-elle écrite aussi ?',
+      hint: 'La chose revient par une autre porte. La règle y est-elle écrite aussi ?',
       gained: 'Tu penses en chemin complet : réserver, annuler, reprendre, sans rouvrir la course.',
     },
     {
       day: 7,
       title: 'Sans indice',
       card: {
-        scene:
-          'Nouveau cas, aucun indice. Un client annule sa place, puis deux personnes la réservent au même instant. Ton serveur doit en accepter une seule, et le dire clairement à l’autre.',
+        scene: `Nouveau cas, aucun indice. Une personne annule, puis deux autres se jettent sur ${thing} au même instant. Ton serveur doit dire oui une seule fois, et refuser proprement l’autre.`,
         question: '',
         choices: [],
       },
       alt: {
-        scene: 'Même cas, autre façon de le dire : la place est libre, deux requêtes arrivent, la salle est pleine après la première.',
+        scene: `${thing} redevient disponible, deux requêtes arrivent au même instant, une seule doit passer.`,
         question: 'Que doit-il se passer ?',
         choices: [],
       },
@@ -359,10 +386,21 @@ export const DEFI = {
         prompt:
           'Écris, dans l’ordre, ce que fait ton serveur. Trois lignes suffisent : où il vérifie, où il écrit, ce qu’il renvoie au second.',
         model:
-          '1. La réservation part en une seule écriture conditionnelle (UPDATE … WHERE restantes > 0, ou INSERT sous contrainte UNIQUE). 2. La base accepte une ligne, refuse l’autre. 3. Le serveur renvoie 201 au premier et 409 « place prise » au second, sans réessayer.',
+          '1. La réservation part en une seule écriture conditionnelle (UPDATE … WHERE restantes > 0, ou INSERT sous contrainte UNIQUE). 2. La base accepte une ligne, refuse l’autre. 3. Le serveur renvoie 201 au premier et 409 « plus disponible » au second, sans réessayer.',
       },
     },
-  ] satisfies DefiDay[],
+  ]
+}
+
+/** Everything the week needs for one example: its title, its hook, its scenes. */
+export function defiPlan(example?: DefiExample | null) {
+  const picked = defiExample(example) ?? DEFI_DEFAULT_EXAMPLE
+  return {
+    title: DEFI_TITLE,
+    example: picked,
+    hook: `Deux personnes obtiennent ${picked.thing} en même temps. Toutes les deux ont reçu une confirmation.`,
+    days: defiDays(picked),
+  }
 }
 
 /** One solved day: the trace of the choice, or the written proof. */
@@ -376,11 +414,19 @@ export type DefiRecord = {
 export type DefiRun = {
   id: string
   startedAt: ISODate
+  /** The scene the player writes, kept so the week reads the same tomorrow. */
+  example: DefiExample
   days: DefiRecord[]
 }
 
-export function defiDay(day: number): DefiDay | undefined {
-  return DEFI.days.find((it) => it.day === day)
+/** Opens the week on a chosen example; nothing is counted until a day is solved. */
+export function startDefi(example: DefiExample, date: ISODate): DefiRun {
+  return { id: uid(), startedAt: date, example, days: [] }
+}
+
+/** Another scenery for the same week: the solved days stay exactly where they are. */
+export function setDefiExample(run: DefiRun, example: DefiExample): DefiRun {
+  return { ...run, example }
 }
 
 export function defiRecord(run: DefiRun | null, day: number): DefiRecord | undefined {
@@ -408,9 +454,9 @@ export function defiComplete(run: DefiRun | null): boolean {
 export function solveDefiDay(
   run: DefiRun | null,
   day: number,
-  input: { date: ISODate; choiceId?: string | null; answer?: string | null },
+  input: { date: ISODate; choiceId?: string | null; answer?: string | null; example?: DefiExample | null },
 ): DefiRun {
-  const base: DefiRun = run ?? { id: uid(), startedAt: input.date, days: [] }
+  const base: DefiRun = run ?? startDefi(defiExample(input.example) ?? DEFI_DEFAULT_EXAMPLE, input.date)
   if (defiRecord(base, day)) return base
   const record: DefiRecord = {
     day,
@@ -441,5 +487,11 @@ export function normalizeDefi(raw: unknown): DefiRun | null {
       answer: typeof it.answer === 'string' && it.answer.trim() ? it.answer.trim().slice(0, 600) : null,
     })
   }
-  return { id: value.id, startedAt: value.startedAt as string, days: days.sort((a, b) => a.day - b.day) }
+  return {
+    id: value.id,
+    startedAt: value.startedAt as string,
+    // Saves written before the example existed fall back to the club scene.
+    example: defiExample(value.example) ?? DEFI_DEFAULT_EXAMPLE,
+    days: days.sort((a, b) => a.day - b.day),
+  }
 }
