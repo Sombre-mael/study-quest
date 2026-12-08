@@ -1,5 +1,5 @@
 import { ArrowRight, Check, Compass, Flag, Layers, Lightbulb, ListChecks, Pencil, Sparkles } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactElement } from 'react'
 
 import { Button } from '../components/Button'
 import { longDayLabel } from '../lib/dates'
@@ -626,11 +626,144 @@ function ProofNote() {
   )
 }
 
+/** One person, blocky and facing the middle of the room. */
+function Figure({ x, color }: { x: number; color: string }) {
+  return (
+    <>
+      <rect x={x + 1} y="8" width="4" height="4" fill="#e9c9a3" />
+      <rect x={x} y="12" width="6" height="6" fill={color} />
+      <rect x={x + 1} y="18" width="2" height="1" fill="#10201f" />
+      <rect x={x + 4} y="18" width="2" height="1" fill="#10201f" />
+    </>
+  )
+}
+
+/** The thing that cannot exist twice, on its pedestal. */
+function Thing({ x, y = 12, color = '#ffd166' }: { x: number; y?: number; color?: string }) {
+  return (
+    <>
+      <rect x={x - 1} y="16" width="6" height="3" fill="#10201f" />
+      <rect x={x} y={y} width="4" height="4" fill={color} />
+      <rect x={x + 1} y={y + 1} width="2" height="2" fill="#fff3c4" />
+    </>
+  )
+}
+
+/** What each day's picture argues, in three words, for the caption. */
+const SCENE_LABELS: Record<number, string> = {
+  1: 'La course',
+  2: 'La règle',
+  3: 'Le nom',
+  4: 'La preuve',
+  5: 'Le refus',
+  6: 'L’autre porte',
+  7: 'Sans indice',
+}
+
 /**
- * The scene as a picture: two people and one thing that cannot exist twice.
- * Drawn in code, so it fits any example the player writes.
+ * Seven pictures, one per day: the same room, and what the day does to it —
+ * the race, the rule that stops it, the name, the proof, the clean refusal,
+ * the second door, then the page you write yourself.
  */
+const SCENES: Record<number, () => ReactElement> = {
+  // Two people, one thing, and the two reads that raced for it.
+  1: () => (
+    <>
+      <Thing x={30} />
+      <Figure x={10} color="#5aa79c" />
+      <Figure x={48} color="#c9772f" />
+      <rect x="27" y="13" width="1" height="1" fill="#ffd166" />
+      <rect x="36" y="13" width="1" height="1" fill="#ffd166" />
+      <rect x="29" y="9" width="1" height="1" fill="#d9534f" />
+      <rect x="34" y="9" width="1" height="1" fill="#d9534f" />
+    </>
+  ),
+  // A wall between the two, with the thing on its side: the rule both cross.
+  2: () => (
+    <>
+      <rect x="30" y="4" width="2" height="15" fill="#10201f" />
+      <rect x="31" y="4" width="1" height="15" fill="#1b5a51" />
+      <Thing x={39} />
+      <Figure x={10} color="#5aa79c" />
+      <Figure x={50} color="#c9772f" />
+      <rect x="24" y="9" width="1" height="1" fill="#d9534f" />
+      <rect x="26" y="9" width="1" height="1" fill="#d9534f" />
+      <rect x="24" y="11" width="1" height="1" fill="#d9534f" />
+      <rect x="26" y="11" width="1" height="1" fill="#d9534f" />
+    </>
+  ),
+  // The ticket's label, hung over the thing it names.
+  3: () => (
+    <>
+      <rect x="25" y="1" width="14" height="6" fill="#10201f" />
+      <rect x="26" y="2" width="12" height="4" fill="#fff8e6" />
+      <rect x="28" y="3" width="8" height="1" fill="#10201f" />
+      <rect x="28" y="5" width="5" height="1" fill="#10201f" />
+      <rect x="31" y="7" width="1" height="2" fill="#10201f" />
+      <Thing x={30} />
+      <Figure x={10} color="#5aa79c" />
+      <Figure x={48} color="#c9772f" />
+    </>
+  ),
+  // Two copies on the data, the second one refused.
+  4: () => (
+    <>
+      <Thing x={22} />
+      <Thing x={36} color="#cfc7b4" />
+      <rect x="35" y="11" width="1" height="1" fill="#d9534f" />
+      <rect x="39" y="11" width="1" height="1" fill="#d9534f" />
+      <rect x="37" y="13" width="1" height="1" fill="#d9534f" />
+      <rect x="35" y="15" width="1" height="1" fill="#d9534f" />
+      <rect x="39" y="15" width="1" height="1" fill="#d9534f" />
+      <Figure x={6} color="#5aa79c" />
+    </>
+  ),
+  // One granted, the other handed a clean refusal instead of a 500.
+  5: () => (
+    <>
+      <Thing x={18} />
+      <Figure x={4} color="#5aa79c" />
+      <rect x="12" y="5" width="1" height="1" fill="#2f9e5f" />
+      <rect x="13" y="6" width="1" height="1" fill="#2f9e5f" />
+      <rect x="13" y="4" width="1" height="1" fill="#2f9e5f" />
+      <rect x="40" y="8" width="8" height="6" fill="#10201f" />
+      <rect x="41" y="9" width="6" height="4" fill="#fdecec" />
+      <rect x="42" y="10" width="4" height="1" fill="#b91c1c" />
+      <Figure x={52} color="#c9772f" />
+    </>
+  ),
+  // The thing comes back through a door of its own.
+  6: () => (
+    <>
+      <rect x="50" y="7" width="9" height="12" fill="#10201f" />
+      <rect x="51" y="8" width="7" height="11" fill="#0d4038" />
+      <rect x="56" y="14" width="1" height="2" fill="#ffd166" />
+      <Thing x={26} />
+      <Figure x={8} color="#5aa79c" />
+      <Figure x={38} color="#c9772f" />
+      <rect x="46" y="6" width="1" height="1" fill="#ffd166" />
+      <rect x="43" y="5" width="1" height="1" fill="#ffd166" />
+      <rect x="40" y="4" width="1" height="1" fill="#ffd166" />
+    </>
+  ),
+  // The page you write yourself, above the same room.
+  7: () => (
+    <>
+      <rect x="24" y="1" width="16" height="9" fill="#10201f" />
+      <rect x="25" y="2" width="14" height="7" fill="#fff8e6" />
+      <rect x="27" y="3" width="10" height="1" fill="#5aa79c" />
+      <rect x="27" y="5" width="10" height="1" fill="#10201f" />
+      <rect x="27" y="7" width="6" height="1" fill="#10201f" />
+      <Thing x={30} />
+      <Figure x={10} color="#5aa79c" />
+      <Figure x={48} color="#c9772f" />
+    </>
+  ),
+}
+
 function SceneCard({ where, thing, day }: { where: string; thing: string; day: number }) {
+  const Scene = SCENES[day] ?? SCENES[1]
+  const label = SCENE_LABELS[day] ?? SCENE_LABELS[1]
   return (
     <figure className="mt-2 border-2 border-[#10201f] bg-[#0a3833] p-1.5 shadow-[3px_3px_0_rgb(16_32_31/0.2)]">
       <svg
@@ -638,30 +771,23 @@ function SceneCard({ where, thing, day }: { where: string; thing: string; day: n
         className="block h-auto w-full"
         shapeRendering="crispEdges"
         role="img"
-        aria-label={`La scène : deux personnes et ${thing}`}
+        aria-label={`Jour ${day}, ${label.toLowerCase()} : deux personnes et ${thing}`}
       >
         <rect width="64" height="26" fill="#0a3833" />
         <rect y="19" width="64" height="7" fill="#062b27" />
         <rect y="19" width="64" height="1" fill="#10201f" />
         <rect x="4" y="3" width="14" height="16" fill="#0d4038" />
         <rect x="46" y="3" width="14" height="16" fill="#0d4038" />
-        <rect x="29" y="16" width="6" height="3" fill="#10201f" />
-        <rect x="30" y="12" width="4" height="4" fill="#ffd166" />
-        <rect x="31" y="13" width="2" height="2" fill="#fff3c4" />
-        <rect x="27" y="13" width="1" height="1" fill="#ffd166" />
-        <rect x="36" y="13" width="1" height="1" fill="#ffd166" />
-        <rect x="11" y="8" width="4" height="4" fill="#e9c9a3" />
-        <rect x="10" y="12" width="6" height="6" fill="#5aa79c" />
-        <rect x="11" y="18" width="2" height="1" fill="#10201f" />
-        <rect x="14" y="18" width="2" height="1" fill="#10201f" />
-        <rect x="49" y="8" width="4" height="4" fill="#e9c9a3" />
-        <rect x="48" y="12" width="6" height="6" fill="#c9772f" />
-        <rect x="49" y="18" width="2" height="1" fill="#10201f" />
-        <rect x="52" y="18" width="2" height="1" fill="#10201f" />
+        <Scene />
       </svg>
-      <figcaption className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
-        <span className="truncate font-display text-[9px] tracking-[0.08em] text-white/70 uppercase">{where}</span>
-        <span className="shrink-0 border-2 border-white/30 px-1 font-display text-[9px] text-[#ffd166]">J{day}</span>
+      <figcaption className="mt-1.5 px-0.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate font-display text-[9px] tracking-[0.08em] text-white/70 uppercase">{where}</span>
+          <span className="shrink-0 border-2 border-white/30 px-1 font-display text-[9px] text-[#ffd166] uppercase">
+            {label} · J{day}
+          </span>
+        </div>
+        <p className="mt-0.5 text-[11.5px] leading-[1.3] text-white/85">« {thing} »</p>
       </figcaption>
     </figure>
   )
