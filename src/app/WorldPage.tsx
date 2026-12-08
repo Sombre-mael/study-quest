@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Cloud, Compass, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Cloud, Compass, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
@@ -53,7 +53,6 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
   onSaveQuest: (quest: Quest) => void
 }) {
   const world = useMemo(() => deriveWorld({ items, log, quest }, today), [items, log, quest, today])
-  const domainZones = world.zones.filter((zone) => zone.origin === 'domain')
   const goalNotions = useMemo(() => {
     const map = new Map<string, Notion>()
     for (const zone of world.zones) for (const notion of zone.notions) if (notion.goalId) map.set(notion.goalId, notion)
@@ -71,21 +70,20 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
       <header className="pt-6">
         <p className="text-[12px] font-semibold tracking-[0.18em] text-[#ffd166] uppercase">Ton monde</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-[clamp(22px,6vw,30px)] leading-[1.25] text-white">Tes objectifs</h1>
-            <p className="mt-2 max-w-[52ch] text-[15px] text-white/85">
-              {world.counts.goals > 0
-                ? `${world.counts.goals} ${world.counts.goals === 1 ? 'quête' : 'quêtes'} dans ${domainZones.length} domaine${domainZones.length > 1 ? 's' : ''} · ${world.counts.mastered} maîtrisée${world.counts.mastered > 1 ? 's' : ''} · ${world.counts.plays} épreuve${world.counts.plays > 1 ? 's' : ''}${world.counts.days ? ` · ${world.counts.days} jours d’actes` : ''}.`
-                : 'Un objectif écrit devient une quête. Il n’y en a pas encore.'}
-            </p>
-            <p className="mt-1.5 max-w-[52ch] text-[13px] text-white/70">
-              Cinq domaines font la carte. Le planning reste le terrain, sous les quêtes.
-            </p>
-          </div>
+          <h1 className="font-display text-[clamp(22px,6vw,30px)] leading-[1.25] text-white">Tes objectifs</h1>
           <span className="border-2 border-[#10201f] bg-white px-3 py-1.5 font-display text-[11px] text-teal-900 shadow-[3px_3px_0_rgb(2_22_20/0.45)]">
             NIV. {world.level}
           </span>
         </div>
+
+        <LoopBand />
+
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <CountChip value={world.counts.goals} one="quête" many="quêtes" />
+          <CountChip value={world.counts.mastered} one="notion maîtrisée" many="notions maîtrisées" />
+          <CountChip value={world.counts.plays} one="épreuve" many="épreuves" />
+          <CountChip value={world.counts.days} one="jour d’actes" many="jours d’actes" />
+        </ul>
       </header>
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -104,6 +102,49 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
         </aside>
       </div>
     </PageShell>
+  )
+}
+
+/**
+ * The product in four tiles: what becomes what. The home screen used to explain
+ * this in paragraphs; the path reads better than the prose.
+ */
+const LOOP = [
+  { icon: Target, label: 'Un objectif', note: 'écrit, avec son domaine' },
+  { icon: CheckCircle2, label: 'Des paliers', note: 'cochés pour de vrai' },
+  { icon: Sparkles, label: 'Une épreuve', note: 'de mémoire, sans relire' },
+  { icon: Star, label: 'Une notion', note: 'qui s’allume sur le plateau' },
+]
+
+function LoopBand() {
+  return (
+    <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Le parcours d’un objectif">
+      {LOOP.map((step, index) => {
+        const Icon = step.icon
+        return (
+          <li key={step.label} className="border-2 border-white/25 bg-white/5 p-2.5">
+            <div className="flex items-center gap-2">
+              <span className="grid size-7 shrink-0 place-items-center border-2 border-[#10201f] bg-[#ffd166] text-[#10201f]">
+                <Icon className="size-3.5" aria-hidden />
+              </span>
+              <span className="font-display text-[9px] tracking-[0.08em] text-[#ffd166]">ÉTAPE {index + 1}</span>
+              {index < LOOP.length - 1 && <ArrowRight className="ml-auto hidden size-3.5 text-white/40 sm:block" aria-hidden />}
+            </div>
+            <p className="mt-1.5 text-[13px] leading-[1.2] font-semibold text-white">{step.label}</p>
+            <p className="mt-0.5 text-[11.5px] leading-[1.3] text-white/70">{step.note}</p>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function CountChip({ value, one, many }: { value: number; one: string; many: string }) {
+  return (
+    <li className="flex items-baseline gap-2 border-2 border-white/20 bg-white/5 px-2.5 py-1.5">
+      <span className="font-display text-[15px] text-white">{value}</span>
+      <span className="text-[11.5px] leading-[1.2] text-white/70">{value === 1 ? one : many}</span>
+    </li>
   )
 }
 
@@ -238,11 +279,6 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
           {openGoals.length} quête{openGoals.length > 1 ? 's' : ''}
         </span>
       </div>
-      <p className="mt-2 max-w-[54ch] text-[13px] text-ink-soft">
-        Écris ce que tu veux devenir et le domaine de vie que ça touche. L’objectif devient une quête : des paliers à cocher, des cartes à
-        écrire, une épreuve à passer, un personnage qui change pour de vrai.
-      </p>
-
       {openGoals.length > 0 && (
         <ul className="mt-4 grid gap-2">
           {openGoals.map((goal) => {
@@ -414,10 +450,7 @@ function ClosedQuests({ quest, onSaveQuest }: { quest: Quest; onSaveQuest: (ques
         <h2 className="font-display text-[11px] leading-[1.8]">QUÊTES CLOSES</h2>
         <span className="text-[12px] text-ink-soft">{closed.length}</span>
       </div>
-      <p className="mt-2 max-w-[54ch] text-[13px] text-ink-soft">
-        Elles ont quitté la carte, pas ta mémoire. Rouvre-en une si le chemin n’était pas fini. Une quête atteinte peut sortir en image, seulement si tu la demandes : elle est
-        dessinée sur ton appareil.
-      </p>
+      <p className="mt-2 text-[12.5px] text-ink-soft">Rouvre-en une si le chemin n’était pas fini.</p>
 
       <ul className="mt-4 grid gap-2">
         {closed.map((goal) => {
@@ -608,9 +641,7 @@ function TerrainStrip({ zone }: { zone: Zone }) {
           {lit}/{zone.notions.length}
         </span>
       </div>
-      <p className="mt-1 text-[11.5px] text-ink-soft">
-        Ce que le planning a travaillé hors de tes objectifs. Les actes restent ; les quêtes vivent dans les territoires au-dessus.
-      </p>
+      <p className="mt-1 text-[11.5px] text-ink-soft">Ce que le planning a travaillé hors objectifs.</p>
       <ul className="mt-2 grid grid-cols-3 gap-x-2 gap-y-3 border-t-2 border-[#10201f]/12 pt-2 sm:grid-cols-6">
         {shown.map((notion) => (
           <li key={notion.id}>
@@ -737,9 +768,7 @@ function ReviewNote() {
         <CalendarCheck className="size-3.5" aria-hidden />
         LA REVUE DE LA SEMAINE
       </h2>
-      <p className="mt-2 text-[13px] text-ink-soft">
-        Deux minutes, une fois par semaine : chaque quête sur une ligne, et une réponse — ça avance, c’est bloqué, ou ça se repose.
-      </p>
+      <p className="mt-2 text-[13px] text-ink-soft">Chaque quête sur une ligne, une réponse : ça avance, c’est bloqué, ou ça se repose.</p>
       <Link
         href="/revue"
         className="mt-3 inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
@@ -755,13 +784,19 @@ function TrialNote({ plays, cards }: { plays: number; cards: number }) {
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-4 text-ink shadow-card">
       <h2 className="font-display text-[11px] leading-[1.8]">L’ÉPREUVE</h2>
-      <p className="mt-2 text-[13px] text-ink-soft">
-        Une quête s’ouvre. Écris ses cartes, réponds de mémoire : chaque épreuve fait avancer l’objectif et rapporte de vrais points.
-      </p>
-      <ul className="mt-3 grid gap-1.5 text-[12.5px] text-ink-soft">
-        <li>· Trois cartes sur cinq font avancer la quête.</li>
-        <li>· Un échec la rendort sans effacer la constance.</li>
-        <li>· Rien ne s’écrit avant la dernière réponse.</li>
+      <ul className="mt-2 grid gap-1.5 text-[12.5px] text-ink-soft">
+        <li className="flex items-baseline gap-2">
+          <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
+          3 cartes sur 5 et la quête avance
+        </li>
+        <li className="flex items-baseline gap-2">
+          <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
+          un échec la rendort, sans rien effacer
+        </li>
+        <li className="flex items-baseline gap-2">
+          <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
+          rien ne s’écrit avant la fin
+        </li>
       </ul>
       <p className="mt-3 border-t-2 border-line pt-3 text-[12px] text-ink-soft">
         {plays > 0 ? `${plays} épreuve${plays > 1 ? 's' : ''} jouée${plays > 1 ? 's' : ''} · ${cards} carte${cards > 1 ? 's' : ''} écrite${cards > 1 ? 's' : ''}.` : 'Aucune épreuve encore jouée.'}

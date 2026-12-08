@@ -82,9 +82,7 @@ export function FirstStepPanel({
         </>
       ) : (
         <>
-          <p className="mt-2 max-w-[54ch] text-[13px] text-ink-soft">
-            Pas de quiz, pas de carte à écrire. Une action réelle, tout de suite, en quatre-vingt-dix secondes.
-          </p>
+          <p className="mt-2 text-[13px] text-ink-soft">Pas de quiz, pas de carte à écrire : une action réelle, tout de suite.</p>
           <p className="mt-2 border-2 border-[#10201f]/15 bg-[#fff8e6] px-3 py-2.5 text-[15px] leading-[1.35] font-semibold">{text}</p>
         </>
       )}
