@@ -15,7 +15,7 @@ voir avancer.
 
 ## La carte : cinq domaines de vie
 
-**[Essayer Study Quest en ligne](https://study-planner.sombremael.workers.dev)** · Sans compte.
+**[Essayer Study Quest en ligne](https://study-quest-bay.vercel.app/)** · Sans compte.
 
 C'est le Worker qui sert l'app : c'est aussi lui qui envoie les rappels app
 fermée, sur ce domaine.
