@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Compass, Flag, Pencil, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, Compass, Flag, Layers, Lightbulb, ListChecks, Pencil, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '../components/Button'
@@ -74,7 +74,7 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
               )}
               <span aria-hidden>·</span>
               <span>
-                {done} / {DEFI_DAYS} missions · une mission par jour, tu peux avancer plus vite : rien ne se perd.
+                {done} / {DEFI_DAYS} missions
               </span>
             </p>
           </div>
@@ -150,9 +150,8 @@ function ExamplePicker({
   return (
     <section className="on-light mt-5 border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
       <h2 className="font-display text-[11px] leading-[1.8]">{current ? 'TON EXEMPLE, RÉÉCRIT' : 'SUR QUEL EXEMPLE TU JOUES ?'}</h2>
-      <p className="mt-1.5 text-[13.5px] leading-[1.45] text-ink-soft">
-        Le défi ne t’impose pas son décor. Dis où ça se passe et ce qui ne peut exister qu’une fois : les sept scènes parlent de ça.
-        {current ? ' Tes jours déjà faits ne bougent pas.' : ''}
+      <p className="mt-1.5 text-[13px] leading-[1.45] text-ink-soft">
+        Où ça se passe, et ce qui ne peut exister qu’une fois.{current ? ' Les jours faits ne bougent pas.' : ''}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -310,13 +309,11 @@ function Mission({
         <h2 className="font-display text-[11px] leading-[1.8]">
           JOUR {day.day} · {day.title.toUpperCase()}
         </h2>
-        <span className="border-2 border-[#10201f]/20 px-1.5 py-0.5 font-display text-[9px] tracking-[0.06em] text-ink-soft">
-          {step + 1} / {DEFI_CARD_LIMIT}
-        </span>
       </div>
 
-      <p className="mt-1.5 font-display text-[9px] tracking-[0.1em] text-teal-900 uppercase">Ton exemple · {example.where}</p>
-      <p className="mt-1 border-2 border-[#10201f] bg-[#fff8e6] px-4 py-4 text-[16px] leading-[1.45] font-semibold">{card.scene}</p>
+      <SceneCard where={example.where} thing={example.thing} day={day.day} />
+      <p className="mt-2 border-2 border-[#10201f] bg-[#fff8e6] px-3.5 py-3 text-[14.5px] leading-[1.45] font-semibold">{card.scene}</p>
+      {!proof && <FormatLadder step={step} onSelect={(index) => { setPicked(null); setStep(index) }} />}
 
       {proof ? (
         <ProofForm prompt={proof.prompt} answer={answer} setAnswer={setAnswer} onSubmit={() => onSolve('proof', answer)} />
@@ -359,7 +356,7 @@ function Mission({
               {choice && !choice.ok && (
                 <div className="mt-3 border-2 border-[#b91c1c]/40 bg-[#fdecec] px-4 py-3" role="status">
                   <p className="text-[14px] leading-[1.45]">{choice.verdict}</p>
-                  <p className="mt-1.5 text-[12.5px] text-ink-soft">Ce n’est pas grave : la scène est encore là, l’autre piste aussi.</p>
+                  <p className="mt-1.5 text-[12.5px] text-ink-soft">Rien de perdu : l’autre piste est là.</p>
                 </div>
               )}
             </>
@@ -371,22 +368,22 @@ function Mission({
         <div className="mt-4 border-t-2 border-line pt-3">
           {passedOut ? (
             <div className="text-[13px] leading-[1.5] text-ink-soft">
-              <p className="font-semibold text-ink">Trois cartes, pas plus : ce sujet ne prend pas aujourd’hui.</p>
-              <p className="mt-1">
-                Rien n’est perdu, la scène t’attend demain — et le jour 1 reste ouvert. Tu peux aussi{' '}
+              <p className="font-semibold text-ink">Trois cartes, pas plus.</p>
+              <p className="mt-0.5">
+                Rien n’est perdu : la scène t’attend demain.{' '}
                 <Link href="/" className="font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4">
-                  revenir au monde
+                  Retour au monde
                 </Link>
-                .
               </p>
             </div>
           ) : (
             <button
               type="button"
               onClick={pass}
-              className="text-[13px] font-semibold text-ink-soft underline decoration-ink-soft/40 underline-offset-4 hover:text-ink"
+              className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold text-ink-soft underline decoration-ink-soft/40 underline-offset-4 hover:text-ink"
             >
-              {step === 0 ? 'Passer cette carte, montre-moi autre chose' : guided ? 'Rien ne me parle, on arrête là' : 'Encore un autre format'}
+              {step === 0 ? 'Autre carte' : guided ? 'On arrête là' : 'Autre format'}
+              <ArrowRight className="size-3.5" aria-hidden />
             </button>
           )}
         </div>
@@ -441,7 +438,7 @@ function Solved({
           <p className="mt-1 text-[13.5px] leading-[1.45] text-ink-soft">{following.card.scene}</p>
         </div>
       ) : (
-        <p className="mt-3 text-[13.5px] leading-[1.45] text-ink-soft">C’était la dernière scène. Ta preuve est en haut de la page.</p>
+        <p className="mt-3 text-[13.5px] leading-[1.45] text-ink-soft">Dernière scène. Ta preuve t’attend.</p>
       )}
       {after && (
         <div className="mt-4 flex flex-wrap gap-2">
@@ -523,9 +520,7 @@ function Finished({
           <Sparkles className="size-5 text-[#b45309]" aria-hidden />
           <h2 className="font-display text-[11px] leading-[1.8]">TA PREUVE</h2>
         </div>
-        <p className="mt-2 text-[13.5px] leading-[1.45] text-ink-soft">
-          Un cas que je ne t’ai pas montré, une réponse écrite, et une comparaison honnête. C’est ça, la fin d’un défi : pas un badge.
-        </p>
+        <p className="mt-2 text-[13px] leading-[1.45] text-ink-soft">Un cas neuf, ta réponse, la comparaison. Pas un badge.</p>
 
         <div className="mt-4 border-2 border-[#10201f] bg-[#fff8e6] px-4 py-3">
           <p className="font-display text-[9px] tracking-[0.1em] text-ink-soft uppercase">Ta réponse · {proof ? longDayLabel(proof.date) : today}</p>
@@ -596,9 +591,7 @@ function GainedList({ run, days }: { run: DefiRun | null; days: DefiDay[] }) {
     <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
       <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU SAIS DÉJÀ</h2>
       {solved.length === 0 ? (
-        <p className="mt-2 text-[13px] leading-[1.45] text-ink-soft">
-          Rien encore — et c’est normal. La première scène suffit pour avoir quelque chose à raconter ce soir.
-        </p>
+        <p className="mt-2 text-[13px] leading-[1.45] text-ink-soft">Rien encore — la première scène suffit pour ce soir.</p>
       ) : (
         <ol className="mt-2 grid gap-2">
           {solved.map((it) => (
@@ -611,7 +604,7 @@ function GainedList({ run, days }: { run: DefiRun | null; days: DefiDay[] }) {
       )}
       <p className="mt-3 flex items-start gap-1.5 border-t-2 border-line pt-3 text-[12px] leading-[1.4] text-ink-soft">
         <Compass className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Les jours ne se rattrapent pas : ils s’enchaînent. La série ne décide jamais de ce que tu maîtrises.
+        Les jours s’enchaînent ; la série ne décide rien.
       </p>
     </section>
   )
@@ -621,14 +614,95 @@ function ProofNote() {
   return (
     <section className="on-light border-2 border-[#10201f]/20 bg-[#fff8e6] p-5 text-ink">
       <h2 className="font-display text-[11px] leading-[1.8]">LA RÈGLE DU JEU</h2>
-      <p className="mt-2 text-[13px] leading-[1.5]">
-        Une scène, deux choix, une conséquence immédiate. Si une carte ne parle pas, un autre format arrive — trois au maximum, jamais un fil
-        infini.
-      </p>
-      <p className="mt-2 text-[13px] leading-[1.5]">
-        L’exemple est le tien : le changer réécrit les scènes, jamais les jours déjà faits. Le jour 7 ne donne aucun indice : tu écris ta
-        solution au cas neuf.
-      </p>
+      <ul className="mt-2 grid gap-2 text-[12.5px] leading-[1.35]">
+        {['Une scène, deux choix', 'Trois cartes au maximum', 'Changer d’exemple garde les jours faits', 'Jour 7 : aucun indice'].map((rule) => (
+          <li key={rule} className="flex items-baseline gap-2">
+            <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
+            {rule}
+          </li>
+        ))}
+      </ul>
     </section>
+  )
+}
+
+/**
+ * The scene as a picture: two people and one thing that cannot exist twice.
+ * Drawn in code, so it fits any example the player writes.
+ */
+function SceneCard({ where, thing, day }: { where: string; thing: string; day: number }) {
+  return (
+    <figure className="mt-2 border-2 border-[#10201f] bg-[#0a3833] p-1.5 shadow-[3px_3px_0_rgb(16_32_31/0.2)]">
+      <svg
+        viewBox="0 0 64 26"
+        className="block h-auto w-full"
+        shapeRendering="crispEdges"
+        role="img"
+        aria-label={`La scène : deux personnes et ${thing}`}
+      >
+        <rect width="64" height="26" fill="#0a3833" />
+        <rect y="19" width="64" height="7" fill="#062b27" />
+        <rect y="19" width="64" height="1" fill="#10201f" />
+        <rect x="4" y="3" width="14" height="16" fill="#0d4038" />
+        <rect x="46" y="3" width="14" height="16" fill="#0d4038" />
+        <rect x="29" y="16" width="6" height="3" fill="#10201f" />
+        <rect x="30" y="12" width="4" height="4" fill="#ffd166" />
+        <rect x="31" y="13" width="2" height="2" fill="#fff3c4" />
+        <rect x="27" y="13" width="1" height="1" fill="#ffd166" />
+        <rect x="36" y="13" width="1" height="1" fill="#ffd166" />
+        <rect x="11" y="8" width="4" height="4" fill="#e9c9a3" />
+        <rect x="10" y="12" width="6" height="6" fill="#5aa79c" />
+        <rect x="11" y="18" width="2" height="1" fill="#10201f" />
+        <rect x="14" y="18" width="2" height="1" fill="#10201f" />
+        <rect x="49" y="8" width="4" height="4" fill="#e9c9a3" />
+        <rect x="48" y="12" width="6" height="6" fill="#c9772f" />
+        <rect x="49" y="18" width="2" height="1" fill="#10201f" />
+        <rect x="52" y="18" width="2" height="1" fill="#10201f" />
+      </svg>
+      <figcaption className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
+        <span className="truncate font-display text-[9px] tracking-[0.08em] text-white/70 uppercase">{where}</span>
+        <span className="shrink-0 border-2 border-white/30 px-1 font-display text-[9px] text-[#ffd166]">J{day}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+/** The three formats as icons: the scene, its traces, then the hint. */
+const FORMATS = [
+  { icon: Layers, label: 'La scène' },
+  { icon: ListChecks, label: 'Traces' },
+  { icon: Lightbulb, label: 'Indice' },
+]
+
+function FormatLadder({ step, onSelect }: { step: number; onSelect: (index: number) => void }) {
+  return (
+    <ol className="mt-2 flex items-stretch gap-1.5" aria-label={`Format ${step + 1} sur ${DEFI_CARD_LIMIT}`}>
+      {FORMATS.map((format, index) => {
+        const Icon = format.icon
+        const current = index === step
+        const reached = index <= step
+        return (
+          <li key={format.label} className="min-w-0 flex-1">
+            <button
+              type="button"
+              disabled={!reached}
+              aria-current={current ? 'step' : undefined}
+              onClick={() => reached && !current && onSelect(index)}
+              className={[
+                'flex w-full items-center justify-center gap-1.5 border-2 px-1.5 py-1 font-display text-[9px] tracking-[0.04em] uppercase',
+                current
+                  ? 'border-[#10201f] bg-[#ffd166] text-[#10201f]'
+                  : reached
+                    ? 'border-[#10201f]/30 bg-white text-ink-soft hover:bg-[#fff8e6]'
+                    : 'border-dashed border-[#10201f]/20 text-ink-soft/50',
+              ].join(' ')}
+            >
+              <Icon className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{format.label}</span>
+            </button>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
