@@ -1,9 +1,10 @@
-import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Cloud, Compass, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Clock, Cloud, Compass, Layers, Lock, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Timer, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
 import { Field, FieldGroup, Input, Segmented } from '../components/Field'
 import { IconButton } from '../components/IconButton'
+import { Tag, TagItem, TagList } from '../components/Tag'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
@@ -29,6 +30,7 @@ import { Link } from '../lib/router'
 import { shareGoalCard } from '../lib/shareCard'
 import { inkFor } from '../lib/subjects'
 import { deriveWorld, type Attributes, type Notion, type NotionState, type Zone } from '../lib/world'
+import { SceneCard } from './DefiScene'
 import { FirstStepPanel } from './FirstStep'
 import { PageShell } from './PageShell'
 
@@ -170,11 +172,11 @@ function DefiPanel({ quest }: { quest: Quest }) {
 
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         <p className="text-[15px] font-semibold">{plan.title}</p>
+        <p className="font-display text-[9px] tracking-[0.06em] text-ink-soft uppercase">
+          Jour {day.day} · {day.title}
+        </p>
       </div>
-      <p className="mt-1.5 text-[13.5px] leading-[1.4] text-ink-soft">{plan.hook}</p>
-      <p className="mt-1.5 text-[12.5px] text-ink-soft">
-        Ton exemple · <span className="font-semibold text-ink">{plan.example.where}</span>
-      </p>
+      <SceneCard where={plan.example.where} thing={plan.example.thing} day={day.day} />
 
       <ol className="mt-3 flex gap-1" aria-label={`Progression du défi, ${done} jour${done > 1 ? 's' : ''} sur ${DEFI_DAYS}`}>
         {plan.days.map((it) => (
@@ -196,14 +198,7 @@ function DefiPanel({ quest }: { quest: Quest }) {
         <p className="mt-3 text-[13.5px] leading-[1.4]">
           <span className="font-semibold">Défi terminé.</span> Ta preuve est écrite : tu as résolu un cas que personne ne t’avait montré.
         </p>
-      ) : (
-        <p className="mt-3 text-[13px] leading-[1.4]">
-          <span className="font-semibold">
-            Jour {day.day} · {day.title}
-          </span>{' '}
-          <span className="text-ink-soft">— {day.card.scene}</span>
-        </p>
-      )}
+      ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Link
@@ -450,8 +445,6 @@ function ClosedQuests({ quest, onSaveQuest }: { quest: Quest; onSaveQuest: (ques
         <h2 className="font-display text-[11px] leading-[1.8]">QUÊTES CLOSES</h2>
         <span className="text-[12px] text-ink-soft">{closed.length}</span>
       </div>
-      <p className="mt-2 text-[12.5px] text-ink-soft">Rouvre-en une si le chemin n’était pas fini.</p>
-
       <ul className="mt-4 grid gap-2">
         {closed.map((goal) => {
           const notionId = goalNotionId(goal.id)
@@ -471,11 +464,37 @@ function ClosedQuests({ quest, onSaveQuest }: { quest: Quest; onSaveQuest: (ques
                 </span>
               </div>
               {goal.identity && <p className="mt-1 text-[13px] text-ink-soft italic">« {goal.identity} »</p>}
-              <p className="mt-1 text-[12px] text-ink-soft">
-                {cards} carte{cards > 1 ? 's' : ''} · {plays.length} épreuve{plays.length > 1 ? 's' : ''}
-                {steps.total > 0 ? ` · ${steps.done}/${steps.total} paliers` : ''} · {days.size} jour{days.size > 1 ? 's' : ''}
-                {minutes > 0 ? ` · ${formatDuration(minutes)}` : ''}
-              </p>
+              <TagList className="mt-2">
+                <TagItem>
+                  <Tag icon={Layers} tone="quiet">
+                    {cards} carte{cards > 1 ? 's' : ''}
+                  </Tag>
+                </TagItem>
+                <TagItem>
+                  <Tag icon={Target} tone="quiet">
+                    {plays.length} épreuve{plays.length > 1 ? 's' : ''}
+                  </Tag>
+                </TagItem>
+                {steps.total > 0 && (
+                  <TagItem>
+                    <Tag icon={CheckCircle2} tone="quiet">
+                      {steps.done} / {steps.total} paliers
+                    </Tag>
+                  </TagItem>
+                )}
+                <TagItem>
+                  <Tag icon={CalendarDays} tone="quiet">
+                    {days.size} jour{days.size > 1 ? 's' : ''}
+                  </Tag>
+                </TagItem>
+                {minutes > 0 && (
+                  <TagItem>
+                    <Tag icon={Clock} tone="quiet">
+                      {formatDuration(minutes)}
+                    </Tag>
+                  </TagItem>
+                )}
+              </TagList>
               <div className="mt-2 flex flex-wrap items-center gap-1 border-t-2 border-line pt-2">
                 <button
                   type="button"
@@ -768,7 +787,23 @@ function ReviewNote() {
         <CalendarCheck className="size-3.5" aria-hidden />
         LA REVUE DE LA SEMAINE
       </h2>
-      <p className="mt-2 text-[13px] text-ink-soft">Chaque quête sur une ligne, une réponse : ça avance, c’est bloqué, ou ça se repose.</p>
+      <TagList className="mt-3">
+        <TagItem>
+          <Tag icon={Timer} tone="quiet">
+            2 min
+          </Tag>
+        </TagItem>
+        <TagItem>
+          <Tag icon={CalendarCheck} tone="quiet">
+            1 ligne par quête
+          </Tag>
+        </TagItem>
+        <TagItem>
+          <Tag icon={CheckCircle2} tone="quiet">
+            3 réponses
+          </Tag>
+        </TagItem>
+      </TagList>
       <Link
         href="/revue"
         className="mt-3 inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
@@ -784,20 +819,23 @@ function TrialNote({ plays, cards }: { plays: number; cards: number }) {
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-4 text-ink shadow-card">
       <h2 className="font-display text-[11px] leading-[1.8]">L’ÉPREUVE</h2>
-      <ul className="mt-2 grid gap-1.5 text-[12.5px] text-ink-soft">
-        <li className="flex items-baseline gap-2">
-          <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
-          3 cartes sur 5 et la quête avance
-        </li>
-        <li className="flex items-baseline gap-2">
-          <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
-          un échec la rendort, sans rien effacer
-        </li>
-        <li className="flex items-baseline gap-2">
-          <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
-          rien ne s’écrit avant la fin
-        </li>
-      </ul>
+      <TagList className="mt-3">
+        <TagItem>
+          <Tag icon={Target} tone="quiet">
+            3 sur 5 : la quête avance
+          </Tag>
+        </TagItem>
+        <TagItem>
+          <Tag icon={Cloud} tone="quiet">
+            échec : elle se rendort
+          </Tag>
+        </TagItem>
+        <TagItem>
+          <Tag icon={Lock} tone="quiet">
+            rien avant la fin
+          </Tag>
+        </TagItem>
+      </TagList>
       <p className="mt-3 border-t-2 border-line pt-3 text-[12px] text-ink-soft">
         {plays > 0 ? `${plays} épreuve${plays > 1 ? 's' : ''} jouée${plays > 1 ? 's' : ''} · ${cards} carte${cards > 1 ? 's' : ''} écrite${cards > 1 ? 's' : ''}.` : 'Aucune épreuve encore jouée.'}
       </p>

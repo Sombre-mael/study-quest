@@ -1,10 +1,11 @@
-import { ArrowLeft, Check, Cloud, Compass, Plus, Sparkles, Trash2, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowLeft, CalendarDays, Check, Circle, Cloud, Compass, EyeOff, Layers, Lock, Plus, Repeat, Sparkles, Target, Trash2, User, X, type LucideIcon } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
 import { Field, Input } from '../components/Field'
 import { IconButton } from '../components/IconButton'
 import { PixelBurst } from '../components/PixelBurst'
+import { Tag, TagItem, TagList } from '../components/Tag'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
@@ -147,16 +148,12 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
             <h2 className="font-display text-[11px] leading-[1.8]">LES CARTES</h2>
             <span className="text-[12px] text-ink-soft">{notion.cards.length} carte{notion.cards.length > 1 ? 's' : ''}</span>
           </div>
-          <p className="mt-2 text-[13px] text-ink-soft">
-            {goal
-              ? 'Une carte = un pas vers ton objectif : une question, sa réponse, écrites par toi. Sans carte, la quête reste fermée.'
-              : 'Une carte = une question et sa réponse, écrites par toi. Sans carte, la notion reste fermée.'}
-          </p>
-
           {notion.cards.length === 0 ? (
-            <p className="mt-4 border-2 border-dashed border-[#10201f]/30 px-3 py-4 text-[13px] text-ink-soft">
-              Aucune carte pour l’instant. Écris la première ci-dessous — une phrase par case suffit.
-            </p>
+            <div className="mt-4">
+              <Tag icon={Lock} tone="quiet">
+                aucune carte
+              </Tag>
+            </div>
           ) : (
             <ul className="mt-4 grid gap-2">
               {notion.cards.map((card) => (
@@ -246,41 +243,59 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
             <Button className="mt-4 w-full" onClick={start} disabled={runSize === 0}>
               Commencer
             </Button>
-            <ul className="mt-4 grid gap-1.5 border-t-2 border-line pt-3 text-[12.5px] text-ink-soft">
-              <li>Cinq cartes au plus par passage.</li>
-              <li>Trois sur cinq suffisent à faire avancer la quête.</li>
-              <li>La maîtrise demande une réussite un autre jour, sans regarder.</li>
-              <li>Un échec la rendort, mais rapporte de la constance.</li>
-              <li>Rien n’est écrit avant la dernière réponse.</li>
+            <ul className="mt-4 grid gap-1.5 border-t-2 border-line pt-3">
+              <RuleRow icon={Layers}>5 cartes au plus</RuleRow>
+              <RuleRow icon={Target}>3 sur 5 : la quête avance</RuleRow>
+              <RuleRow icon={Sparkles}>maîtrise : un autre jour</RuleRow>
+              <RuleRow icon={Cloud}>échec : elle se rendort</RuleRow>
+              <RuleRow icon={Lock}>rien avant la fin</RuleRow>
             </ul>
           </section>
 
           <section className="on-light border-2 border-[#10201f] bg-[#fff4e5] p-5 text-ink shadow-card">
             <h2 className="text-[12px] font-semibold tracking-[0.08em] text-[#c2410c] uppercase">L’état de la quête</h2>
             <p className="mt-2 font-display text-[11px] text-[#c2410c]">{STATE_LABEL[notion.state]}</p>
-            <p className="mt-2 text-[13px] text-ink-soft">
-              Intervalle {fr(Math.max(1, notion.interval))} jour{Math.max(1, notion.interval) > 1 ? 's' : ''}
-              {notion.due ? ` · à revoir le ${longDayLabel(notion.due)}` : ''}.
-            </p>
-            {/* Practising and holding are told apart: this line reads the acts,
-                the interval above only grows on a new day. */}
-            <p className="mt-1.5 text-[12.5px] font-semibold text-teal-900">
-              {notion.practicedOn === today
-                ? 'Pratiqué aujourd’hui'
-                : notion.practicedOn
-                  ? `Dernière pratique le ${longDayLabel(notion.practicedOn)}`
-                  : 'Pas encore pratiqué'}
-              <span className="font-normal text-ink-soft"> · c’est l’acte, pas l’intervalle</span>
-            </p>
-            <p className="mt-2 text-[12.5px] text-ink-soft">
-              {notion.state === 'fog'
-                ? 'Une réussite la sortira du brouillard et rendra de l’Audace.'
-                : 'Une réussite allonge l’intervalle ; un échec ramène la tuile au brouillard.'}
-            </p>
+            {/* Practising and holding stay apart: the act is a tag, the
+                interval another. */}
+            <TagList className="mt-3">
+              <TagItem>
+                <Tag icon={Repeat} tone="quiet">
+                  intervalle {fr(Math.max(1, notion.interval))} j
+                </Tag>
+              </TagItem>
+              {notion.due && (
+                <TagItem>
+                  <Tag icon={CalendarDays} tone="quiet">
+                    revoir le {longDayLabel(notion.due)}
+                  </Tag>
+                </TagItem>
+              )}
+              <TagItem>
+                <Tag icon={notion.practicedOn ? Check : Circle} tone={notion.practicedOn === today ? 'gold' : 'quiet'}>
+                  {notion.practicedOn === today
+                    ? 'pratiqué aujourd’hui'
+                    : notion.practicedOn
+                      ? `pratiqué le ${longDayLabel(notion.practicedOn)}`
+                      : 'pas encore pratiqué'}
+                </Tag>
+              </TagItem>
+            </TagList>
           </section>
         </aside>
       </div>
     </PageShell>
+  )
+}
+
+/** One rule of the épreuve: a pictogram and three words, never a sentence. */
+function RuleRow({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-2 text-[12.5px] text-ink-soft">
+      <span className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f]/25 bg-white text-teal-900">
+        <Icon className="size-3.5" aria-hidden />
+      </span>
+      {children}
+    </li>
   )
 }
 
@@ -310,14 +325,12 @@ function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange:
           {progress.total > 0 ? `${progress.done} / ${progress.total} faits` : 'aucun palier'}
         </span>
       </div>
-      <p className="mt-2 max-w-[54ch] text-[13px] text-ink-soft">
-        Tout objectif ne tient pas dans une question. Un palier coché compte comme un acte, même sans carte.
-      </p>
-
-      {goal.steps.length === 0 ? (
-        <p className="mt-4 border-2 border-dashed border-[#10201f]/30 px-3 py-4 text-[13px] text-ink-soft">
-          Découpe l’objectif en étapes concrètes : « 3 km sans marcher », « appeler Léa ».
-        </p>
+            {goal.steps.length === 0 ? (
+        <div className="mt-3">
+          <Tag icon={Layers} tone="quiet">
+            aucun palier
+          </Tag>
+        </div>
       ) : (
         <ul className="mt-4 grid gap-2">
           {goal.steps.map((step) => {
@@ -351,9 +364,11 @@ function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange:
       )}
 
       {progress.total > 0 && progress.done === progress.total && (
-        <p className="mt-3 border-t-2 border-line pt-3 text-[12.5px] text-ink-soft">
-          Tous les paliers sont faits. Tu peux clôturer la quête depuis tes objectifs.
-        </p>
+        <div className="mt-3 border-t-2 border-line pt-3">
+          <Tag icon={Check} tone="gold">
+            tous les paliers faits
+          </Tag>
+        </div>
       )}
       {burst && <PixelBurst key={burst.key} x={burst.x} y={burst.y} onDone={() => setBurst(null)} />}
     </>
@@ -444,7 +459,11 @@ function Quiz({ notion, zone, stage, onReveal, onAnswer }: {
                 <p className="text-[12px] font-semibold tracking-[0.08em] uppercase">Réponse</p>
                 <p className="mt-2 text-[16px] leading-[1.45]">{card.answer}</p>
               </div>
-              <p className="mt-5 text-[13px] text-ink-soft">Tenait-elle, sans regarder ? Sois honnête : c’est le seul juge.</p>
+              <div className="mt-5">
+                <Tag icon={EyeOff} tone="soft">
+                  sans regarder
+                </Tag>
+              </div>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                 <Button onClick={() => onAnswer(true)} className="sm:flex-1">
                   <Check />
@@ -459,7 +478,11 @@ function Quiz({ notion, zone, stage, onReveal, onAnswer }: {
           )}
         </section>
 
-        <p className="mt-4 text-center text-[12.5px] text-white/75">Rien ne s’écrit tant que l’épreuve n’est pas finie.</p>
+        <div className="mt-4 flex justify-center">
+          <Tag icon={Lock} tone="gold">
+            rien enregistré avant la fin
+          </Tag>
+        </div>
       </div>
     </PageShell>
   )
@@ -511,28 +534,55 @@ function Result({ stage, notion, zone, goal, onReplay }: {
             <span className="size-2.5 border border-[#10201f]" style={{ backgroundColor: tint }} aria-hidden />
             {notion.title}
           </p>
-          <p className="mt-2 text-[15px]">
-            {outcome.won
-              ? practiced
-                ? `Déjà rencontrée aujourd’hui : l’intervalle reste à ${fr(outcome.memory.interval)} jour${outcome.memory.interval > 1 ? 's' : ''}. Réussir deux fois le même soir prouve l’effort, pas la durée.`
-                : `La notion tient maintenant ${fr(outcome.memory.interval)} jour${outcome.memory.interval > 1 ? 's' : ''}.`
-              : 'Ce qui était su s’efface : la quête retourne au brouillard, et reste jouable.'}
-          </p>
-          <p className="mt-1 text-[13px] text-ink-soft">
-            État : {STATE_LABEL[state]} · intervalle {fr(outcome.memory.interval)} j
-            {target?.due ? ` · prochaine rencontre le ${longDayLabel(target.due)}` : ''}.
-          </p>
+          <TagList className="mt-3">
+            <TagItem>
+              <Tag icon={Sparkles} tone="gold">
+                {STATE_LABEL[state]}
+              </Tag>
+            </TagItem>
+            <TagItem>
+              <Tag icon={Repeat} tone="quiet">
+                intervalle {fr(outcome.memory.interval)} j
+              </Tag>
+            </TagItem>
+            {practiced && (
+              <TagItem>
+                <Tag icon={EyeOff} tone="quiet">
+                  déjà pratiquée aujourd’hui
+                </Tag>
+              </TagItem>
+            )}
+            {!outcome.won && (
+              <TagItem>
+                <Tag icon={Cloud} tone="quiet">
+                  retour au brouillard
+                </Tag>
+              </TagItem>
+            )}
+            {target?.due && (
+              <TagItem>
+                <Tag icon={CalendarDays} tone="quiet">
+                  revoir le {longDayLabel(target.due)}
+                </Tag>
+              </TagItem>
+            )}
+          </TagList>
           {outcome.won && !mastered && (
-            <p className="mt-3 border-t-2 border-[#10201f]/15 pt-2 text-[13.5px] leading-[1.45] font-semibold text-teal-900">
-              Demain, refais-le sans regarder : la maîtrise demande une réussite un autre jour.
-            </p>
+            <div className="mt-3 border-t-2 border-[#10201f]/15 pt-2">
+              <Tag icon={Sparkles} tone="soft">
+                maîtrise : une réussite un autre jour
+              </Tag>
+            </div>
           )}
         </section>
 
         {!outcome.won && goal?.identity && (
-          <p className="on-light mt-5 border-2 border-[#10201f] bg-[#eeebfb] px-4 py-3 text-[14px] leading-[1.45] text-ink shadow-[2px_2px_0_rgb(16_32_31/0.12)]">
-            Souviens-toi : <span className="font-semibold">{goal.identity}</span>. Une carte lâchée ce soir ne défait pas ça.
-          </p>
+          <div className="on-light mt-5 border-2 border-[#10201f] bg-[#eeebfb] px-4 py-3 text-ink shadow-[2px_2px_0_rgb(16_32_31/0.12)]">
+            <Tag icon={User} tone="quiet">
+              devenir
+            </Tag>
+            <p className="mt-1.5 text-[14px] leading-[1.35] font-semibold">{goal.identity}</p>
+          </div>
         )}
 
         <section className="on-light mt-5 border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
@@ -556,9 +606,11 @@ function Result({ stage, notion, zone, goal, onReplay }: {
             })}
           </ul>
           {outcome.audace > 0 && (
-            <p className="mt-3 border-t-2 border-line pt-3 text-[12.5px] text-ink-soft">
-              Audace +{outcome.audace} : {outcome.audace === 6 ? 'première attaque de cette notion.' : 'le brouillard attaqué de nouveau.'}
-            </p>
+            <div className="mt-3 border-t-2 border-line pt-3">
+              <Tag icon={Sparkles} tone="soft">
+                Audace +{outcome.audace}
+              </Tag>
+            </div>
           )}
           <p className="mt-3 border-t-2 border-line pt-3 font-display text-[10px] leading-[1.8] text-teal-900">
             NIV. {after.level} · {after.sum} / 500

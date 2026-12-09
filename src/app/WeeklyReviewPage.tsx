@@ -1,8 +1,9 @@
-import { ArrowRight, Check, Cloud, Map, Pause, Play } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CalendarDays, Check, Clock, Cloud, Map, Pause, Play, Timer, User } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
+import { Tag, TagItem, TagList } from '../components/Tag'
 import { addDays, longDayLabel, weekLabel, weekStart, type ISODate } from '../lib/dates'
 import { formatDuration } from '../lib/format'
 import {
@@ -23,6 +24,7 @@ import { PageShell } from './PageShell'
 // The weekly rendezvous: two minutes, every quest on one line, three answers,
 // and the domain left empty to wake up. It is the recurring counterweight to
 // the abandoned table — the only other appointment the app had was the épreuve.
+// The screen reads as tags: what the quest did this week, then one answer.
 
 const VERDICT_LABEL: Record<ReviewVerdict, string> = { advancing: 'Ça avance', blocked: 'Bloquée' }
 
@@ -56,9 +58,22 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
       <header className="pt-6">
         <p className="text-[12px] font-semibold tracking-[0.18em] text-[#ffd166] uppercase">Semaine du {weekLabel(week)}</p>
         <h1 className="mt-2 font-display text-[clamp(22px,6vw,30px)] leading-[1.25] text-white">La revue de la semaine</h1>
-        <p className="mt-2 max-w-[54ch] text-[15px] text-white/85">
-          Deux minutes. Chaque quête sur une ligne, une seule réponse : ça avance, c’est bloqué, ou ça se repose. Rien d’autre à remplir.
-        </p>
+        <TagList className="mt-3">
+          <TagItem>
+            <Tag icon={Timer} tone="gold">
+              2 minutes
+            </Tag>
+          </TagItem>
+          <TagItem>
+            <Tag icon={Check}>Ça avance</Tag>
+          </TagItem>
+          <TagItem>
+            <Tag icon={Cloud}>Bloquée</Tag>
+          </TagItem>
+          <TagItem>
+            <Tag icon={Pause}>En pause</Tag>
+          </TagItem>
+        </TagList>
       </header>
 
       {open.length === 0 ? (
@@ -79,9 +94,9 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
           <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-display text-[11px] leading-[1.8]">TES QUÊTES</h2>
-              <span className="text-[12px] text-ink-soft">
-                {reviewedThisWeek} / {open.length} revue{open.length > 1 ? 's' : ''} cette semaine
-              </span>
+              <Tag tone={reviewedThisWeek === open.length ? 'gold' : 'quiet'} icon={Check}>
+                {reviewedThisWeek} / {open.length}
+              </Tag>
             </div>
 
             <ul className="mt-4 grid gap-2">
@@ -113,21 +128,55 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
                       </span>
                     </div>
 
-                    <p className="mt-1.5 text-[12.5px] text-ink-soft">
+                    <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12.5px]">
+                      <span className="font-display text-[9px] tracking-[0.08em] text-ink-soft uppercase">Prochaine action</span>
                       {goal.nextAction ? (
-                        <>
-                          Prochaine action : <span className="font-semibold text-ink">{goal.nextAction}</span>
-                        </>
+                        <span className="font-semibold text-ink">{goal.nextAction}</span>
                       ) : (
-                        'Pas encore de prochaine action — une ligne suffit.'
+                        <span className="text-ink-soft">—</span>
                       )}
                     </p>
 
-                    <p className="mt-1 text-[11.5px] text-ink-soft">
-                      Cette semaine : {minutes > 0 ? formatDuration(minutes) : 'aucun acte'} · {acts.length} acte{acts.length > 1 ? 's' : ''}
-                      {goal.targetDate ? ` · échéance le ${longDayLabel(goal.targetDate)}` : ''}
-                      {late !== null && late > 0 ? ` · en retard de ${late} j` : ''}
-                    </p>
+                    <TagList className="mt-2">
+                      <TagItem>
+                        <Tag icon={Clock} tone="quiet">
+                          {formatDuration(minutes)}
+                        </Tag>
+                      </TagItem>
+                      <TagItem>
+                        <Tag icon={Check} tone="quiet">
+                          {acts.length} acte{acts.length > 1 ? 's' : ''}
+                        </Tag>
+                      </TagItem>
+                      {goal.targetDate && (
+                        <TagItem>
+                          <Tag icon={CalendarDays} tone="quiet">
+                            {longDayLabel(goal.targetDate)}
+                          </Tag>
+                        </TagItem>
+                      )}
+                      {late !== null && late > 0 && (
+                        <TagItem>
+                          <Tag icon={AlertTriangle} className="border-[#b91c1c]/40 bg-[#fdecec] text-[#b91c1c]">
+                            J+{late}
+                          </Tag>
+                        </TagItem>
+                      )}
+                      {paused && (
+                        <TagItem>
+                          <Tag icon={Pause} tone="quiet">
+                            En pause
+                          </Tag>
+                        </TagItem>
+                      )}
+                      {fresh && (
+                        <TagItem>
+                          <Tag icon={review.verdict === 'advancing' ? Check : Cloud} tone="gold">
+                            {VERDICT_LABEL[review.verdict]}
+                          </Tag>
+                        </TagItem>
+                      )}
+                    </TagList>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2 border-t-2 border-line pt-2">
                       <Button
@@ -153,20 +202,11 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
                           En pause
                         </Button>
                       )}
-                      {fresh && (
-                        <span className="ml-auto text-[11.5px] text-ink-soft">
-                          {VERDICT_LABEL[review.verdict]} · {longDayLabel(review.date)}
-                        </span>
-                      )}
                     </div>
                   </li>
                 )
               })}
             </ul>
-
-            <p className="mt-4 border-t-2 border-line pt-3 text-[12.5px] text-ink-soft">
-              Une quête bloquée n’est pas une quête perdue : réécris sa prochaine action sur la carte de tes objectifs.
-            </p>
           </section>
 
           <aside className="grid gap-5">
@@ -174,19 +214,24 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
             <section className="on-light border-2 border-[#10201f] bg-card p-4 text-ink shadow-card">
               <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU DEVIENS</h2>
               {open.some((goal) => goal.identity) ? (
-                <ul className="mt-2 grid gap-1.5 text-[13px] text-ink-soft">
+                <ul className="mt-3 grid gap-2">
                   {open
                     .filter((goal) => goal.identity)
                     .map((goal) => (
-                      <li key={goal.id}>
-                        <span className="font-semibold text-ink">{goal.identity}</span> · {goal.title}
+                      <li key={goal.id} className="border-l-4 border-[#ffd166] pl-2">
+                        <p className="text-[13px] leading-[1.35] font-semibold">{goal.identity}</p>
+                        <p className="text-[11.5px] text-ink-soft">{goal.title}</p>
                       </li>
                     ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-[13px] text-ink-soft">
-                  Aucune phrase d’identité encore. Ajoute « ce que ça fait de toi » à un objectif.
-                </p>
+                <TagList className="mt-3">
+                  <TagItem>
+                    <Tag icon={User} tone="quiet">
+                      Aucune identité écrite
+                    </Tag>
+                  </TagItem>
+                </TagList>
               )}
             </section>
           </aside>
@@ -203,11 +248,18 @@ function DomainNote({ domain }: { domain?: (typeof LIFE_DOMAINS)[number] }) {
       <h2 className="font-display text-[11px] leading-[1.8]">LE DOMAINE À RÉVEILLER</h2>
       {domain ? (
         <>
-          <p className="mt-2 flex items-center gap-2 text-[14px] font-semibold">
-            <span className="size-2.5 border border-[#10201f]" style={{ backgroundColor: domain.color }} aria-hidden />
-            {domain.name}
-          </p>
-          <p className="mt-1 text-[13px] text-ink-soft">{domain.purpose}. Aucune quête n’y vit encore.</p>
+          <TagList className="mt-3">
+            <TagItem>
+              <span className="inline-flex items-center gap-1.5 border-2 border-[#10201f] bg-white px-2 py-0.5 text-[12.5px] font-semibold">
+                <span className="size-2.5 border border-[#10201f]" style={{ backgroundColor: domain.color }} aria-hidden />
+                {domain.name}
+              </span>
+            </TagItem>
+            <TagItem>
+              <Tag tone="quiet">aucune quête</Tag>
+            </TagItem>
+          </TagList>
+          <p className="mt-2 text-[12px] leading-[1.35] text-ink-soft">{domain.purpose}</p>
           <Link
             href="/"
             className="mt-3 inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
@@ -217,7 +269,13 @@ function DomainNote({ domain }: { domain?: (typeof LIFE_DOMAINS)[number] }) {
           </Link>
         </>
       ) : (
-        <p className="mt-2 text-[13px] text-ink-soft">Les cinq domaines sont habités. Rien à réveiller cette semaine.</p>
+        <TagList className="mt-3">
+          <TagItem>
+            <Tag icon={Check} tone="quiet">
+              Les cinq domaines sont habités
+            </Tag>
+          </TagItem>
+        </TagList>
       )}
     </section>
   )
