@@ -1,8 +1,18 @@
+import { readFileSync } from 'node:fs'
+
 import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// Shown in the footer, so a phone can say which build it runs. Reading the
+// version here keeps it together with the moment of the build.
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+const builtWhen = new Date()
+const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(builtWhen).replace('.', '')
+const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(builtWhen)
+const buildStamp = `v${pkg.version} · ${day} ${time}`
 
 export default defineConfig(({ mode }) => {
   // A project site on GitHub Pages lives under /<repo>/, while Vercel and a
@@ -14,15 +24,19 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    define: { __BUILD_STAMP__: JSON.stringify(buildStamp) },
     plugins: [
       react(),
       tailwindcss(),
       cloudflare(),
       // The app is phone-first and used daily: it installs to the home screen
-      // and keeps working offline. `autoUpdate` swaps the cache in the
-      // background, so a deploy reaches installed copies without a prompt.
+      // and keeps working offline. `prompt` leaves a new build waiting, so an
+      // open tab never swaps code under the player's fingers: the app asks for
+      // the reload itself (src/app/UpdatePrompt.tsx) and shows the new version
+      // the moment it exists. Registration is done there too, not injected.
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
+        injectRegister: null,
         manifest: {
           name: 'Study Quest — objectifs, quêtes et personnage',
           short_name: 'Study Quest',

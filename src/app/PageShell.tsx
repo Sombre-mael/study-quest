@@ -20,6 +20,10 @@ export function SiteFooter() {
       <Link href="/styleguide" className="inline-flex min-h-10 items-center underline decoration-white/40 underline-offset-[3px] hover:text-white">
         Guide de style
       </Link>
+      {/* Which build this copy runs: the first thing to look at when a phone
+          seems to show an old screen. Written by vite.config.ts. */}
+      <span aria-hidden>·</span>
+      <span title="Version installée">{__BUILD_STAMP__}</span>
     </footer>
   )
 }

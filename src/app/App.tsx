@@ -45,6 +45,7 @@ import { StreakNudge } from './StreakNudge'
 import { SubjectDialog, type SubjectDraft } from './SubjectDialog'
 import { SubjectsPage } from './SubjectsPage'
 import { TrialPage } from './TrialPage'
+import { UpdatePrompt } from './UpdatePrompt'
 import { WeekView } from './WeekView'
 import { WeeklyReviewPage } from './WeeklyReviewPage'
 import { WorldPage } from './WorldPage'
@@ -483,6 +484,7 @@ export function App() {
           {page}
           <MobileTabBar path={path} />
           <InstallPrompt />
+          <UpdatePrompt />
         </div>
 
         <AnimatePresence>
