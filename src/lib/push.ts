@@ -97,6 +97,14 @@ type SubscribeInput = {
   dailyBodyOn?: string
   /** The day already studied, so the nudge is skipped that day. */
   studiedOn?: string | null
+  /** The day this device last opened the app, which drives the win-back. */
+  seenOn?: string | null
+  /** Set when the app was opened from a notification, to count the return. */
+  openedFromPushOn?: string | null
+  /** Local hour of the evening catch-up, or null to turn it off. */
+  catchUpHour?: number | null
+  /** The exams to announce, three days out and the evening before. */
+  exams?: Array<{ title: string; date: string }>
 }
 
   /**

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { FieldGroup, Segmented } from '../components/Field'
-import { breakOptions, dailyGoalOptions, dailyLimitOptions, focusOptions, reminderHourOptions, type Settings } from '../data'
+import { breakOptions, catchUpHourOptions, dailyGoalOptions, dailyLimitOptions, focusOptions, reminderHourOptions, type Settings } from '../data'
 import { formatDuration } from '../lib/format'
 import { cx } from '../lib/cx'
 import { enablePush, pushStatus, sendTestPush, serverKey, syncPush, type PushOutcome, type PushStatus } from '../lib/push'
@@ -57,7 +57,7 @@ export function SettingsDialog({
   const [draft, setDraft] = useState(settings)
   const [notice, setNotice] = useState('')
   const [status, setStatus] = useState<PushStatus>('off')
-  const [busy, setBusy] = useState<'dormant' | 'daily' | null>(null)
+  const [busy, setBusy] = useState<'dormant' | 'daily' | 'catchup' | null>(null)
   const [test, setTest] = useState<PushOutcome | null>(null)
   useEffect(() => {
     if (!open) return
@@ -158,6 +158,22 @@ export function SettingsDialog({
     setDraft((d) => ({ ...d, remindDaily: true }))
   }
 
+  const toggleCatchUp = async () => {
+    setNotice('')
+    setTest(null)
+    if (draft.remindCatchUp) {
+      setDraft((d) => ({ ...d, remindCatchUp: false }))
+      // Cut the evening hour only; the daily one and the quest date stay.
+      void syncPush({ catchUpHour: null })
+      return
+    }
+    setBusy('catchup')
+    const ok = await subscribe()
+    setBusy(null)
+    if (!ok) return
+    setDraft((d) => ({ ...d, remindCatchUp: true }))
+  }
+
   const testReminder = async () => {
     setBusy('dormant')
     setTest(await sendTestPush())
@@ -170,7 +186,7 @@ export function SettingsDialog({
       : status === 'unconfigured'
         ? 'Rappel local seulement : il arrive à l’ouverture de l’app, jamais quand elle est fermée.'
         : status === 'denied'
-          ? 'Les notifications sont bloquées pour ce site : autorise-les dans le navigateur.'
+          ? 'Les notifications sont bloquées pour ce site. Chrome : l’icône à gauche de l’adresse, puis Notifications → Autoriser. iPhone : Réglages, puis Study Quest, puis Notifications.'
           : status === 'unsupported'
             ? 'Ce navigateur ne sait pas recevoir de rappel serveur.'
             : 'Active un rappel pour le recevoir même quand l’app est fermée.'
@@ -232,6 +248,45 @@ export function SettingsDialog({
                 />
               </div>
             )}
+          </div>
+        </FieldGroup>
+
+        <FieldGroup label="Rattrapage du soir" hint={draft.remindCatchUp ? `Chaque jour à ${draft.catchUpHour} h` : 'Désactivé'}>
+          <div className="border-2 border-[#10201f]/15 bg-[#fff8e6] p-3">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold text-ink">La dernière porte de la journée</p>
+                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
+                  Un second rappel, le soir, seulement quand rien n’a encore été étudié. Deux notifications par jour au maximum, jamais après 21 h 30.
+                </p>
+              </div>
+              <Switch on={draft.remindCatchUp} label="Rattrapage du soir" busy={busy === 'catchup'} onToggle={() => void toggleCatchUp()} />
+            </div>
+            {draft.remindCatchUp && (
+              <div className="mt-3">
+                <Segmented
+                  name="Heure du rattrapage"
+                  value={draft.catchUpHour}
+                  options={catchUpHourOptions}
+                  onChange={(v) => setDraft((d) => ({ ...d, catchUpHour: v }))}
+                  format={(v) => `${v} h`}
+                />
+              </div>
+            )}
+          </div>
+        </FieldGroup>
+
+        <FieldGroup label="Sons" hint={draft.sounds ? 'Activés' : 'Coupés'}>
+          <div className="border-2 border-[#10201f]/15 bg-[#fff8e6] p-3">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold text-ink">Le son de l’app</p>
+                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
+                  Un petit son quand un bloc se termine, quand une carte est validée et quand le coffre s’ouvre. Rien ne sonne si l’onglet est en veille.
+                </p>
+              </div>
+              <Switch on={draft.sounds} label="Sons de l’app" onToggle={() => setDraft((d) => ({ ...d, sounds: !d.sounds }))} />
+            </div>
           </div>
         </FieldGroup>
 

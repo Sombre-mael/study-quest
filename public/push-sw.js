@@ -3,13 +3,14 @@
 // worker: the reminder arrives with the app closed, and tapping it opens the
 // quest it talks about.
 //
-// The payload is written by src/worker/push.ts: { title, body, url, tag }.
+// The payload is written by src/worker/push.ts:
+// { title, body, url, tag, vibrate }.
 
 self.addEventListener('push', (event) => {
   let payload = {}
   try {
     payload = event.data ? event.data.json() : {}
-  } catch {
+  } catch (e) {
     // A push with a plain-text body still deserves to be shown.
     payload = { body: event.data ? event.data.text() : '' }
   }
@@ -17,6 +18,9 @@ self.addEventListener('push', (event) => {
   const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Study Quest'
   const body = typeof payload.body === 'string' ? payload.body : ''
   const url = typeof payload.url === 'string' && payload.url ? payload.url : './'
+  // A web notification has no sound of its own: the buzz is all we can ask for,
+  // and only Android plays it.
+  const vibrate = Array.isArray(payload.vibrate) ? payload.vibrate.filter((n) => typeof n === 'number') : undefined
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -27,6 +31,7 @@ self.addEventListener('push', (event) => {
       tag: typeof payload.tag === 'string' ? payload.tag : 'study-quest',
       lang: 'fr',
       data: { url },
+      ...(vibrate && vibrate.length ? { vibrate } : {}),
     }),
   )
 })

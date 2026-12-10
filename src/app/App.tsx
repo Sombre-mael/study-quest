@@ -14,6 +14,7 @@ import { readiness, rebalance } from '../lib/insights'
 import type { Plan } from '../lib/plan'
 import { isOpenGoal } from '../lib/quest'
 import { useDormantReminder } from '../lib/reminder'
+import { playSound, setSoundsEnabled } from '../lib/sound'
 import { navigate, useRoute } from '../lib/router'
 import { useStoragePersistence } from '../lib/storage'
 import { emptyState, sampleState, usePlanner, type State } from '../lib/store'
@@ -37,6 +38,7 @@ import { NotFound } from './NotFound'
 import { Onboarding } from './Onboarding'
 import { PlanDialog } from './PlanDialog'
 import { PrintWeek } from './PrintWeek'
+import { AccordScreen, readAccord, type Accord } from './Accord'
 import { QuestsPage } from './QuestsPage'
 import type { CardActions } from './SessionCard'
 import { SettingsDialog } from './SettingsDialog'
@@ -116,6 +118,7 @@ export function App() {
     if (game.level.level <= shownLevel.current) return
     shownLevel.current = game.level.level
     setLevelUp({ level: game.level.level, rank: game.level.rank })
+    playSound('level')
     const t = window.setTimeout(() => setLevelUp(null), 4200)
     return () => window.clearTimeout(t)
   }, [game.level.level, game.level.rank])
@@ -152,6 +155,11 @@ export function App() {
   // A sleeping quest may speak once, in the browser's own notification tray.
   useDormantReminder({ quest, items, log, settings, today })
 
+  // One switch for every sound the app makes; read once per settings change.
+  useEffect(() => {
+    setSoundsEnabled(settings.sounds)
+  }, [settings.sounds])
+
   // A backup is the whole planner in one file: the only way to move it to
   // another phone or get it back after a browser cleared its storage.
   const exportData = useCallback(() => {
@@ -186,6 +194,7 @@ export function App() {
     const xp = rollChest()
     dispatch({ type: 'chest', date: today, xp })
     setChestPrize(xp)
+    playSound('chest')
   }, [dispatch, game.chest.available, today])
   const closeChest = useCallback(() => setChestPrize(null), [])
 
@@ -242,7 +251,10 @@ export function App() {
       toggleDone: (item) => {
         const snapshot = stateRef.current
         dispatch({ type: 'setDone', id: item.id, done: !item.done, today })
-        if (!item.done) notify(`+${item.minutes + XP_PER_TICK} XP · ${item.title} validé`, snapshot)
+        if (!item.done) {
+          playSound('card')
+          notify(`+${item.minutes + XP_PER_TICK} XP · ${item.title} validé`, snapshot)
+        }
       },
       warmUp: () => setWarmUpOpen(true),
       remove,
@@ -293,6 +305,12 @@ export function App() {
 
   const focusItem = path.startsWith('/focus/') ? items.find((i) => i.id === decodeURIComponent(path.slice(7))) : undefined
   const leaveFocus = () => navigate(lastPlannerPath)
+
+  // The first-visit screen explains the deal once: what the app does, what
+  // leaves the phone, and why the browser will ask for notifications. It stays
+  // away from anyone who already turned reminders on.
+  const [accord, setAccord] = useState<Accord | null>(() => readAccord())
+  const needsAccord = accord === null && !settings.remindDaily && path !== '/styleguide'
 
   let page: ReactNode
   if (view) {
@@ -478,6 +496,18 @@ export function App() {
               onEnable={(hour) => {
                 dispatch({ type: 'settings', patch: { remindDaily: true, remindHour: hour } })
                 notify(`Rappel quotidien activé à ${hour} h`)
+              }}
+            />
+          )}
+          {needsAccord && (
+            <AccordScreen
+              today={today}
+              onAccept={(hour) => {
+                setAccord({ accepted: true, reminders: hour !== null, date: today })
+                if (hour !== null) {
+                  dispatch({ type: 'settings', patch: { remindDaily: true, remindHour: hour } })
+                  notify(`Rappel quotidien activé à ${hour} h`)
+                }
               }}
             />
           )}

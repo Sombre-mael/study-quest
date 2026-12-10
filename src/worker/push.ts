@@ -27,6 +27,12 @@ export type PushMessage = {
   url?: string
   /** Groups notifications of the same kind, so a new one replaces the old. */
   tag?: string
+  /**
+   * A short buzz pattern, in milliseconds (on, off, on…). Android plays it;
+   * other browsers ignore it silently. A web notification cannot carry a sound
+   * of its own, so this is the only "voice" the platform allows.
+   */
+  vibrate?: number[]
 }
 
 /** Signs and encrypts one message, then hands it to the browser's push service. */
@@ -43,7 +49,7 @@ export async function sendPush(env: Env, target: PushTarget, message: PushMessag
     {
       data: { ...message, tag: message.tag ?? 'quest-endormie' },
       // A day of tolerance: a reminder is not worth queueing for longer.
-      options: { ttl: 60 * 60 * 24, urgency: 'normal', topic: 'quest-dormant' },
+      options: { ttl: 60 * 60 * 24, urgency: 'normal', topic: `quest-${message.tag ?? 'dormant'}` },
     },
     subscription,
     { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY },

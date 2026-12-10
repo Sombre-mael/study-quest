@@ -89,18 +89,57 @@ export function localOffset(): number {
   return -new Date().getTimezoneOffset()
 }
 
+/** The first session still to do today, the one a reminder should name. */
+export function todayPlan(items: Item[], today: ISODate): { title: string; minutes: number } | null {
+  const session = items
+    .filter((item) => item.kind === 'session' && item.date === today && !item.done)
+    .sort((a, b) => a.order - b.order)[0]
+  return session ? { title: session.title, minutes: session.minutes } : null
+}
+
+/** The tests still ahead, soonest first: the Worker announces J-3 and J-1. */
+export function nextExams(items: Item[], today: ISODate): Array<{ title: string; date: ISODate }> {
+  return items
+    .filter((item) => item.kind === 'test' && item.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 3)
+    .map((item) => ({ title: item.title, date: item.date }))
+}
+
 /**
  * The sentence the daily nudge shows. It is refreshed on every open, so the
- * number of days and the minutes still missing are the real ones.
+ * session it names, the number of days and the minutes still missing are the
+ * real ones.
  */
-export function dailyNudgeBody(input: { log: LogEntry[]; today: ISODate; goalMinutes: number }): string {
-  const { log, today, goalMinutes } = input
+export function dailyNudgeBody(input: {
+  log: LogEntry[]
+  today: ISODate
+  goalMinutes: number
+  plan?: { title: string; minutes: number } | null
+}): string {
+  const { log, today, goalMinutes, plan } = input
   const { days } = streak(log, today)
   const minutes = log.filter((entry) => entry.date === today).reduce((sum, entry) => sum + entry.minutes, 0)
   const left = Math.max(1, Math.round(goalMinutes) - Math.round(minutes))
-  if (days >= 2) return `${days} jours d’affilée. ${left} min suffisent pour ne pas casser la série.`
-  if (days === 1) return `Ta série t’attend. ${left} min et elle continue.`
-  return `${left} min aujourd’hui et ta série démarre.`
+  // The session is the reason to come back; the streak is the reason to stay.
+  const head = plan ? `« ${plan.title} » · ${plan.minutes} min.` : null
+  const line =
+    days >= 2
+      ? `${days} jours d’affilée. ${left} min suffisent pour ne pas casser la série.`
+      : days === 1
+        ? `Ta série t’attend. ${left} min et elle continue.`
+        : `${left} min aujourd’hui et ta série démarre.`
+  const body = head ? `${head} ${line}` : line
+  return body.length > 160 ? `${body.slice(0, 157)}…` : body
+}
+
+/** True when this page was opened by tapping a notification. */
+function cameFromPush(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('from') === 'push'
+  } catch {
+    return false
+  }
 }
 
 function readLog(): ReminderLog {
@@ -215,6 +254,7 @@ export function useDormantReminder(input: {
       // speaks even when the app is closed. Nothing to queue if the host has
       // no Worker.
       const next = nextDormantReminder({ quest, items, log, today })
+      const plan = todayPlan(items, today)
       void syncPush({
         remindOn: settings.remindDormant ? (next?.date ?? null) : null,
         title: 'Ta quête dort',
@@ -222,9 +262,16 @@ export function useDormantReminder(input: {
         url: '/planning',
         dailyHour: settings.remindDaily ? settings.remindHour : null,
         tzOffset: localOffset(),
-        dailyBody: dailyNudgeBody({ log, today, goalMinutes: settings.dailyGoal }),
+        dailyBody: dailyNudgeBody({ log, today, goalMinutes: settings.dailyGoal, plan }),
         dailyBodyOn: today,
         studiedOn: studiedOn(log, today) ? today : null,
+        catchUpHour: settings.remindCatchUp ? settings.catchUpHour : null,
+        exams: nextExams(items, today),
+        // The day this device is alive: the Worker counts the silent days from it.
+        seenOn: today,
+        // Sent only when the page really came from a notification, so the
+        // server keeps the day it already knows.
+        ...(cameFromPush() ? { openedFromPushOn: today } : {}),
       })
     }
     run()

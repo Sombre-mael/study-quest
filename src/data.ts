@@ -169,6 +169,12 @@ export type Settings = {
   remindDaily: boolean
   /** Local hour the daily nudge goes out, 0..23. */
   remindHour: number
+  /** A second, softer nudge in the evening, only when the day is still empty. */
+  remindCatchUp: boolean
+  /** Local hour of that evening nudge, 0..23. */
+  catchUpHour: number
+  /** Short sounds inside the app: block end, card done, chest. */
+  sounds: boolean
 }
 
 export const defaultSettings: Settings = {
@@ -179,6 +185,9 @@ export const defaultSettings: Settings = {
   remindDormant: false,
   remindDaily: false,
   remindHour: 18,
+  remindCatchUp: false,
+  catchUpHour: 21,
+  sounds: true,
 }
 
 export const dailyLimitOptions = [0, 60, 90, 120, 180, 240]
@@ -187,6 +196,8 @@ export const focusOptions = [15, 25, 45, 50]
 export const breakOptions = [5, 10, 15]
 /** Hours a daily nudge can land on: morning, lunch, after school, evening. */
 export const reminderHourOptions = [8, 12, 18, 20, 21]
+/** Hours an evening catch-up can land on: late enough to still fit a session. */
+export const catchUpHourOptions = [19, 20, 21]
 
 /** Tests without a planned total aim for this much study. */
 export const defaultTarget = 180

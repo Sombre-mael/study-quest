@@ -10,32 +10,12 @@ import { SubjectChip } from '../components/SubjectChip'
 import type { Item, Settings } from '../data'
 import { clock, segmentsFor } from '../lib/focus'
 import { formatDuration } from '../lib/format'
+import { playSound } from '../lib/sound'
 import { useOverlay } from '../lib/useOverlay'
 
 const MIN = 60_000
 
-/** A soft two-note chime when a block ends. Silent if audio is blocked. */
-function chime() {
-  try {
-    const ctx = new AudioContext()
-    ;[660, 880].forEach((f, i) => {
-      const o = ctx.createOscillator()
-      const g = ctx.createGain()
-      o.frequency.value = f
-      o.type = 'sine'
-      const t = ctx.currentTime + i * 0.22
-      g.gain.setValueAtTime(0, t)
-      g.gain.linearRampToValueAtTime(0.12, t + 0.03)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9)
-      o.connect(g).connect(ctx.destination)
-      o.start(t)
-      o.stop(t + 1)
-    })
-    window.setTimeout(() => void ctx.close(), 1600)
-  } catch {
-    // No audio: the screen change is enough.
-  }
-}
+
 
 /**
  * The full-screen focus timer. It runs the session as Pomodoro blocks
@@ -99,7 +79,8 @@ export function FocusTimer({
     if (finished || left > 0 || !runningSince) return
     const total = banked + (current.kind === 'focus' ? length : 0)
     setBanked(total)
-    chime()
+    // A block ends: the app's own voice, shared with the rest of the sounds.
+    playSound('block')
     if (seg + 1 >= segments.length) {
       setFinished(true)
       setRunningSince(null)

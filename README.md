@@ -111,17 +111,40 @@ autre.
 ## Les rappels qui arrivent app fermée (facultatif)
 
 Une page statique ne peut rien envoyer quand l'app est fermée. Le Worker
-(`src/worker/index.ts`) s'en charge, avec une base D1 et un cron horaire. Deux
-rappels en sortent : le **rappel quotidien** à l'heure choisie — celui qui
-tient une série — et le **rappel doux** quand une quête n'a pas bougé depuis
-douze jours.
+(`src/worker/index.ts`) s'en charge, avec une base D1 et un cron horaire. Le
+plan complet est dans `PLAN-RAPPELS.md` ; ce qui en sort aujourd'hui :
 
-Ce qui quitte alors l'appareil, et rien de plus : un abonnement push, la phrase
-du rappel (le nombre de jours d'affilée et les minutes qui manquent), son heure
-et le titre d'une quête endormie. Les objectifs, les cartes et le journal
-restent dans le navigateur. Le rappel quotidien se tait le jour où tu as déjà
-étudié. Sans Worker, le rappel reste local et n'arrive qu'à l'ouverture — le
-réglage le dit explicitement.
+- le **rappel quotidien** à l'heure choisie, qui nomme la séance du jour — celui
+  qui tient une série ;
+- le **rattrapage du soir**, seulement quand rien n'a encore été étudié ;
+- le **rappel doux** quand une quête n'a pas bougé depuis douze jours ;
+- l'**épreuve**, trois jours avant puis la veille ;
+- le **rendez-vous du dimanche** : la revue de la semaine ;
+- la **relance après absence**, à trois jours puis à sept jours de silence, et
+  plus rien ensuite tant que l'app reste fermée.
+
+Deux notifications par jour au maximum, et aucune entre 21 h 30 et 8 h.
+
+Ce qui quitte alors l'appareil, et rien de plus : un abonnement push, les
+phrases des rappels, leurs heures, le titre d'une quête endormie, le titre et
+la date des épreuves proches (trois au plus) et la date de la dernière
+ouverture. Les objectifs, les cartes et le journal restent dans le navigateur.
+Chaque rappel se tait le jour où il n'a plus de raison d'être. Sans Worker, le
+rappel reste local et n'arrive qu'à l'ouverture — le réglage le dit
+explicitement.
+
+L'autorisation ne se demande pas au hasard : à la première visite, un écran
+explique ce que fait l'app, ce qui sort du téléphone, et pourquoi le navigateur
+va demander une autorisation. Il propose une heure et deux issues — **D'accord,
+rappel à X h** ou **Continuer sans rappels**. Le navigateur affiche ensuite sa
+propre demande, qu'aucune page ne peut éviter ; elle vient d'un vrai clic, donc
+elle est comprise au lieu d'être rejetée. Si le navigateur refuse, l'app reste
+utilisable et les réglages expliquent comment rouvrir les notifications.
+
+Les notifications n'ont pas de son choisi — Android joue le son du système,
+iPhone ne joue rien. La vibration de la notification (Android) et les sons dans
+l'app (fin de bloc, carte validée, coffre, niveau) sont réglés dans les
+réglages, section **Sons**.
 
 Pour l'activer :
 
