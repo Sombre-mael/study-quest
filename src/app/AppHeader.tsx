@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarDays, CalendarRange, ChartColumn, Columns3, Download, Eraser, Map, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, ChartColumn, Cloud, Columns3, Download, Eraser, Map, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useRef, useState, type ReactElement } from 'react'
 
 import { Segmented } from '../components/Field'
@@ -65,6 +65,7 @@ export function AppHeader({
   onSample,
   onExport,
   onImport,
+  onAccount,
   persistence,
 }: {
   path: string
@@ -77,6 +78,7 @@ export function AppHeader({
   onSample: () => void
   onExport: () => void
   onImport: () => void
+  onAccount: () => void
   persistence: StoragePersistence
 }) {
   const more = useRef<HTMLButtonElement>(null)
@@ -126,6 +128,7 @@ export function AppHeader({
           items={[
             { label: 'Matières du planning…', icon: <Shapes />, onSelect: () => navigate('/subjects') },
             { label: 'Limite quotidienne et minuteur…', icon: <Settings2 />, onSelect: onSettings },
+            { label: 'Compte et synchronisation…', icon: <Cloud />, onSelect: onAccount },
             { label: 'Revue de la semaine…', icon: <CalendarCheck />, onSelect: () => navigate('/revue') },
             { label: 'Imprimer cette semaine', icon: <Printer />, onSelect: () => navigate(`/print${anchor ? `?d=${anchor}` : ''}`) },
             { label: 'Guide de style', icon: <Palette />, onSelect: () => navigate('/styleguide') },

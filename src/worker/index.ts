@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
+import { planner } from './planner'
 import { sendPush, type Env, type PushMessage, type PushTarget } from './push'
 
 // The Worker in front of the app, plus the one thing a browser cannot do alone:
@@ -256,6 +257,10 @@ app.post('/api/push/test', async (c) => {
     return c.json({ error: error instanceof Error ? error.message : 'Envoi impossible' }, 502)
   }
 })
+
+// Accounts and the synced planner (Neon Postgres). Registered before the
+// catch-alls, so their own 404/405 still win.
+app.route('/api', planner)
 
 app.all('/api/push/*', (c) => c.json({ error: 'Introuvable' }, 404))
 app.all('/api/health', (c) => c.json({ error: 'Méthode non autorisée' }, 405, { Allow: 'GET' }))

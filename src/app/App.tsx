@@ -18,6 +18,8 @@ import { playSound, setSoundsEnabled } from '../lib/sound'
 import { navigate, useRoute } from '../lib/router'
 import { useStoragePersistence } from '../lib/storage'
 import { emptyState, sampleState, usePlanner, type State } from '../lib/store'
+import { usePlannerSync } from '../lib/sync'
+import { AccountDialog } from './AccountDialog'
 import { SubjectsProvider } from '../lib/subjects'
 import { AppHeader, ViewSwitcher, type PlannerView } from './AppHeader'
 import { Board } from './Board'
@@ -78,6 +80,7 @@ export function App() {
   const route = useRoute()
   const [planOpen, setPlanOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [replanning, setReplanning] = useState<Item | null>(null)
   const [draft, setDraft] = useState<ItemDraft | null>(null)
   const [subjectDraft, setSubjectDraft] = useState<SubjectDraft | null>(null)
@@ -89,6 +92,8 @@ export function App() {
   const toastId = useRef(0)
   const backupInput = useRef<HTMLInputElement>(null)
   const persistence = useStoragePersistence()
+  // The account is optional: without one, the plan stays in this browser.
+  const sync = usePlannerSync({ state, dispatch })
   const stateRef = useRef(state)
   stateRef.current = state
   const openPlan = useCallback(() => setPlanOpen(true), [])
@@ -473,6 +478,7 @@ export function App() {
             onSample={loadSample}
             onExport={exportData}
             onImport={() => backupInput.current?.click()}
+            onAccount={() => setAccountOpen(true)}
             persistence={persistence}
           />
           <input
@@ -600,6 +606,8 @@ export function App() {
             notify(s.dailyLimit ? `Limite quotidienne fixée à ${formatDuration(s.dailyLimit)}` : 'Limite quotidienne désactivée')
           }}
         />
+
+        <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} sync={sync} />
 
         <MemoryGame open={warmUpOpen} onClose={() => setWarmUpOpen(false)} onReward={awardWarmUp} subjectPool={warmUpPool} playsLeft={game.warmUpLeft} />
 

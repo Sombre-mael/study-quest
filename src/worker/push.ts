@@ -13,6 +13,8 @@ export type Env = {
   /** The pair the app signs with; the public half is also what devices subscribe to. */
   VAPID_PUBLIC_KEY: string
   VAPID_PRIVATE_KEY: string
+  /** Neon Postgres connection string, pooled. Absent = accounts are off. */
+  DATABASE_URL: string
 }
 
 export type PushTarget = {

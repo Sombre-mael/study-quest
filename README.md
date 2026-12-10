@@ -95,10 +95,11 @@ barre « Installer Study Quest » propose l'installation à la première visite.
 
 ## Tes données restent chez toi
 
-Tout est enregistré dans ton navigateur, sur ton appareil : aucun compte, aucun
+Sans compte, tout est enregistré dans ton navigateur, sur ton appareil : aucun
 serveur, aucune donnée envoyée. Personne d'autre que toi ne voit tes objectifs.
 En contrepartie, tes données suivent cet appareil et ce navigateur : garde la
-même installation pour retrouver ta progression.
+même installation pour retrouver ta progression. Un compte (facultatif, voir
+plus bas) copie le planning sur un serveur à toi.
 
 L'app demande aussi au navigateur de conserver ses données (stockage
 persistant) ; le menu **Plus** indique si c'est accordé. Et pour ne rien perdre
@@ -170,6 +171,36 @@ Le cron tourne toutes les heures (`triggers.crons`) : chaque appareil n'est
 parlé qu'une fois l'heure locale qu'il a choisie passée, et jamais deux fois
 le même jour. Changer les clés VAPID rend caduques tous les abonnements
 existants.
+
+## Un compte pour retrouver ton planning (facultatif)
+
+Le menu **Plus** propose **Compte et synchronisation…**. Avec un compte, le
+planning entier est copié dans une base Postgres Neon, derrière une adresse
+e-mail et un mot de passe. Un autre appareil connecté retrouve le même plan,
+et un navigateur nettoyé aussi. Sans compte, rien ne change : tout reste local.
+
+- Le mot de passe n'est jamais stocké : la base garde une empreinte PBKDF2
+  (210 000 tours, SHA-256). Chaque appareil reçoit un jeton, stocké lui aussi
+  sous forme d'empreinte seulement.
+- Une révision par compte. Un appareil qui écrit sur une copie déjà dépassée
+  est refusé, et l'app demande lequel des deux plannings garder : aucun
+  écrasement silencieux.
+- Une modification part 1,2 s après la dernière touche. **Sauvegarder
+  maintenant** force l'envoi.
+
+Mise en place, une fois :
+
+1. Crée un projet sur `console.neon.tech`, puis copie la chaîne de connexion
+   **Pooled** (`postgresql://…?sslmode=require`).
+2. `DATABASE_URL='postgresql://…' node scripts/neon-migrate.mjs` crée les
+   tables `accounts`, `sessions` et `planners` (voir `neon/schema.sql`).
+3. Mets la chaîne dans `.dev.vars` (ignoré par git) pour le développement local.
+4. `npx wrangler secret put DATABASE_URL` pour le Worker déployé.
+
+Le code : `src/worker/planner.ts` (routes), `src/worker/auth.ts` (mots de passe
+et jetons), `src/worker/db.ts` (client Neon), `src/lib/sync.ts` (client et
+synchronisation), `src/app/AccountDialog.tsx` (l'écran). Les rappels restent
+dans D1 : ils n'ont pas besoin d'un compte.
 
 ## Pour qui ?
 
