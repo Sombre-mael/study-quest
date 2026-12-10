@@ -67,6 +67,9 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
     return notion ? `/epreuve/${encodeURIComponent(notion.id)}` : null
   }, [world])
 
+  // A brand-new world shows one thing to do, not the whole machine.
+  const firstRun = quest.goals.length === 0
+
   return (
     <PageShell>
       <header className="pt-6">
@@ -78,31 +81,75 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
           </span>
         </div>
 
-        <LoopBand />
+        {firstRun ? (
+          <p className="mt-3 max-w-[52ch] text-[15px] leading-[1.45] text-white/88">
+            Écris une chose que tu veux devenir. L’app la découpe en paliers, puis en séances de travail.
+          </p>
+        ) : (
+          <>
+            <LoopBand />
 
-        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <CountChip value={world.counts.goals} one="quête" many="quêtes" />
-          <CountChip value={world.counts.mastered} one="notion maîtrisée" many="notions maîtrisées" />
-          <CountChip value={world.counts.plays} one="épreuve" many="épreuves" />
-          <CountChip value={world.counts.days} one="jour d’actes" many="jours d’actes" />
-        </ul>
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <CountChip value={world.counts.goals} one="quête" many="quêtes" />
+              <CountChip value={world.counts.mastered} one="notion maîtrisée" many="notions maîtrisées" />
+              <CountChip value={world.counts.plays} one="épreuve" many="épreuves" />
+              <CountChip value={world.counts.days} one="jour d’actes" many="jours d’actes" />
+            </ul>
+          </>
+        )}
       </header>
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid gap-5">
-          <FirstStepPanel quest={quest} today={today} onSaveQuest={onSaveQuest} reviewHref={reviewHref} />
-          <DefiPanel quest={quest} />
-          <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
-          <DomainMap zones={world.zones} />
-          <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
-        </div>
+      {firstRun ? (
+        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
+            <h2 className="font-display text-[11px] leading-[1.8]">COMMENCE ICI</h2>
+            <p className="mt-1 max-w-[52ch] text-[14px] leading-[1.45] text-ink-soft">
+              Une phrase suffit. Tu pourras la changer ou la préciser plus tard.
+            </p>
+            <ol className="mt-4 grid gap-2.5">
+              <li className="flex gap-2.5 text-[13.5px] leading-[1.45]">
+                <span className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f] bg-[#ffd166] font-display text-[10px]">1</span>
+                <span>
+                  <span className="font-semibold">Écris l’objectif.</span> Par exemple « Tenir une conversation en espagnol ».
+                </span>
+              </li>
+              <li className="flex gap-2.5 text-[13.5px] leading-[1.45]">
+                <span className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f] bg-[#ffd166] font-display text-[10px]">2</span>
+                <span>
+                  <span className="font-semibold">Ouvre la quête.</span> Tu y ajoutes des paliers, puis une épreuve de mémoire.
+                </span>
+              </li>
+              <li className="flex gap-2.5 text-[13.5px] leading-[1.45]">
+                <span className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f] bg-[#ffd166] font-display text-[10px]">3</span>
+                <span>
+                  <span className="font-semibold">Ton personnage grandit.</span> Chaque palier tenu fait avancer ta progression.
+                </span>
+              </li>
+            </ol>
+            <GoalForm quest={quest} today={today} onSaveQuest={onSaveQuest} compact />
+          </section>
 
-        <aside className="grid gap-5">
-          <CharacterCard attributes={world.attributes} sum={world.sum} level={world.level} />
-          <ReviewNote />
-          <TrialNote plays={world.counts.plays} cards={world.counts.cards} />
-        </aside>
-      </div>
+          <aside className="grid gap-5">
+            <CharacterCard attributes={world.attributes} sum={world.sum} level={world.level} />
+          </aside>
+        </div>
+      ) : (
+        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-5">
+            <FirstStepPanel quest={quest} today={today} onSaveQuest={onSaveQuest} reviewHref={reviewHref} />
+            <DefiPanel quest={quest} />
+            <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
+            <DomainMap zones={world.zones} />
+            <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
+          </div>
+
+          <aside className="grid gap-5">
+            <CharacterCard attributes={world.attributes} sum={world.sum} level={world.level} />
+            <ReviewNote />
+            <TrialNote plays={world.counts.plays} cards={world.counts.cards} />
+          </aside>
+        </div>
+      )}
     </PageShell>
   )
 }
@@ -221,12 +268,20 @@ function DefiPanel({ quest }: { quest: Quest }) {
   )
 }
 
-/** The only place an objective is written. One goal, one quest. */
-function GoalsPanel({ quest, notions, today, onSaveQuest }: {
+/**
+ * The only place an objective is written. `compact` is the first-run version:
+ * one field, then the rest only if the player opens it.
+ */
+function GoalForm({
+  quest,
+  today,
+  onSaveQuest,
+  compact = false,
+}: {
   quest: Quest
-  notions: Map<string, Notion>
   today: string
   onSaveQuest: (quest: Quest) => void
+  compact?: boolean
 }) {
   const [title, setTitle] = useState('')
   const [identity, setIdentity] = useState('')
@@ -245,6 +300,82 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
     setNextAction('')
   }
 
+  const extra = (
+    <>
+      <Field label="Ce que ça fait de toi">
+        <Input
+          value={identity}
+          maxLength={90}
+          placeholder="Quelqu’un qui ose parler, même mal"
+          onChange={(e) => setIdentity(e.target.value)}
+        />
+      </Field>
+      <Field label="Date cible" hint="optionnelle">
+        <Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+      </Field>
+      <Field label="Prochaine action" hint="une ligne">
+        <Input
+          value={nextAction}
+          maxLength={90}
+          placeholder="Écrire trois cartes sur les salutations"
+          onChange={(e) => setNextAction(e.target.value)}
+        />
+      </Field>
+    </>
+  )
+
+  return (
+    <form
+      className={compact ? 'mt-4 grid gap-3' : 'mt-4 grid gap-3 border-t-2 border-line pt-4'}
+      onSubmit={(e) => {
+        e.preventDefault()
+        add()
+      }}
+    >
+      <Field label="Ton objectif" hint={compact ? 'une phrase' : undefined}>
+        <Input
+          value={title}
+          maxLength={90}
+          data-autofocus={compact || undefined}
+          placeholder="Tenir 20 minutes de conversation en espagnol"
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </Field>
+      <FieldGroup label="Domaine de vie" hint={domainOf(domainId).purpose}>
+        <Segmented
+          value={domainId}
+          options={LIFE_DOMAINS.map((domain) => domain.id)}
+          onChange={setDomainId}
+          format={(id) => domainOf(id).name}
+          name="Domaine de vie"
+          size="sm"
+        />
+      </FieldGroup>
+      {compact ? (
+        <details className="border-t-2 border-line pt-3">
+          <summary className="cursor-pointer text-[12.5px] font-medium text-ink-soft">Plus de détails (facultatif)</summary>
+          <div className="mt-3 grid gap-3">{extra}</div>
+        </details>
+      ) : (
+        extra
+      )}
+      <div>
+        <Button type="submit" variant={compact ? 'primary' : 'secondary'} size={compact ? 'md' : 'sm'} disabled={!title.trim()}>
+          <Plus />
+          Forger la quête
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** The only place an objective is written. One goal, one quest. */
+function GoalsPanel({ quest, notions, today, onSaveQuest }: {
+  quest: Quest
+  notions: Map<string, Notion>
+  today: string
+  onSaveQuest: (quest: Quest) => void
+}) {
   const openGoals = quest.goals.filter(isOpenGoal)
 
   // Moving a goal moves its quest and its whole history with it: cards and
@@ -373,57 +504,7 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
         </ul>
       )}
 
-      <form
-        className="mt-4 grid gap-3 border-t-2 border-line pt-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          add()
-        }}
-      >
-        <Field label="Ton objectif">
-          <Input
-            value={title}
-            maxLength={90}
-            placeholder="Tenir 20 minutes de conversation en espagnol"
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </Field>
-        <Field label="Ce que ça fait de toi">
-          <Input
-            value={identity}
-            maxLength={90}
-            placeholder="Quelqu’un qui ose parler, même mal"
-            onChange={(e) => setIdentity(e.target.value)}
-          />
-        </Field>
-        <Field label="Date cible" hint="optionnelle">
-          <Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
-        </Field>
-        <Field label="Prochaine action" hint="une ligne">
-          <Input
-            value={nextAction}
-            maxLength={90}
-            placeholder="Écrire trois cartes sur les salutations"
-            onChange={(e) => setNextAction(e.target.value)}
-          />
-        </Field>
-        <FieldGroup label="Domaine de vie" hint={domainOf(domainId).purpose}>
-          <Segmented
-            value={domainId}
-            options={LIFE_DOMAINS.map((domain) => domain.id)}
-            onChange={setDomainId}
-            format={(id) => domainOf(id).name}
-            name="Domaine de vie"
-            size="sm"
-          />
-        </FieldGroup>
-        <div>
-          <Button type="submit" variant="secondary" size="sm" disabled={!title.trim()}>
-            <Plus />
-            Forger la quête
-          </Button>
-        </div>
-      </form>
+      <GoalForm quest={quest} today={today} onSaveQuest={onSaveQuest} />
     </section>
   )
 }
