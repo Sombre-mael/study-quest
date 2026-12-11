@@ -31,6 +31,7 @@ export function lastQuestActivity(goal: Goal, quest: Quest, items: Item[], log: 
   }
 
   for (const step of goal.steps) touch(step.doneAt)
+  for (const day of goal.ritual?.days ?? []) touch(day)
   for (const card of quest.cards) if (card.notionId === notionId) touch(card.createdAt)
   for (const play of quest.plays) if (play.notionId === notionId) touch(play.date)
   for (const entry of log) if (entry.itemId && itemIds.has(entry.itemId)) touch(entry.date)

@@ -312,6 +312,22 @@ export function deriveWorld(input: WorldInput, today: ISODate): World {
     }
   }
 
+  // A ritual day counts the same way, every day it was ticked.
+  for (const goal of openGoals) {
+    for (const day of goal.ritual?.days ?? []) {
+      if (day > today) continue
+      acts.push({
+        id: `ritual:${goal.id}:${day}`,
+        zoneId: zoneForNotion(goalNotionId(goal.id)).id,
+        notionId: goalNotionId(goal.id),
+        date: day,
+        minutes: 0,
+        title: goal.ritual!.title,
+        source: 'palier',
+      })
+    }
+  }
+
   acts.sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date.localeCompare(b.date)))
 
   const byId = new Map<string, Notion>()

@@ -9,18 +9,26 @@ import { Tag, TagItem, TagList } from '../components/Tag'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
-import { longDayLabel } from '../lib/dates'
+import { addDays, dayRange, fromISO, longDayLabel } from '../lib/dates'
 import {
+  ALL_WEEKDAYS,
   applyPlay,
   makeCard,
+  makeRitual,
   makeStep,
   minutesForRun,
   pickRunCards,
   PLAYERS_PER_RUN,
+  ritualFrequencyLabel,
+  ritualPlanned,
+  ritualStreak,
   stepProgress,
+  toggleRitualDay,
+  WEEKDAYS,
   type Card,
   type Goal,
   type GoalStep,
+  type Ritual,
   type PlayOutcome,
   type Quest,
 } from '../lib/quest'
@@ -58,6 +66,8 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [stepTitle, setStepTitle] = useState('')
+  const [ritualTitle, setRitualTitle] = useState('')
+  const [ritualWeekdays, setRitualWeekdays] = useState<number[]>(ALL_WEEKDAYS)
 
   if (!notion || !zone) {
     return (
@@ -119,6 +129,11 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
     setStepTitle('')
   }
 
+  // The ritual is one gesture repeated every day: saving it replaces it as a
+  // whole, days included, so two ticks never fight over the same list.
+  const saveRitual = (goalId: string, ritual: Ritual | null) =>
+    onSaveQuest({ ...quest, goals: quest.goals.map((it) => (it.id === goalId ? { ...it, ritual } : it)) })
+
   if (stage.kind === 'quiz') {
     return <Quiz notion={notion} zone={zone} stage={stage} onReveal={() => setStage({ ...stage, revealed: true })} onAnswer={answerCard} />
   }
@@ -143,6 +158,18 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-5">
+        {goal && (
+          <RitualCard
+            goal={goal}
+            today={today}
+            title={ritualTitle}
+            onTitle={setRitualTitle}
+            weekdays={ritualWeekdays}
+            onWeekdays={setRitualWeekdays}
+            onChange={saveRitual}
+          />
+        )}
+
         <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-[11px] leading-[1.8]">LES CARTES</h2>
@@ -296,6 +323,217 @@ function RuleRow({ icon: Icon, children }: { icon: LucideIcon; children: ReactNo
       </span>
       {children}
     </li>
+  )
+}
+
+/** The days of the week, Monday first. The last chosen day cannot be removed. */
+function WeekdayPicker({ value, onChange, name }: { value: number[]; onChange: (days: number[]) => void; name: string }) {
+  return (
+    <div role="group" aria-label={name} className="flex flex-wrap items-center gap-1.5">
+      {WEEKDAYS.map((day) => {
+        const on = value.includes(day.n)
+        return (
+          <button
+            key={day.n}
+            type="button"
+            aria-pressed={on}
+            aria-label={`${day.long}${on ? ', choisi' : ''}`}
+            title={day.long}
+            onClick={() => {
+              const next = on ? value.filter((n) => n !== day.n) : [...value, day.n]
+              if (next.length === 0) return
+              onChange(WEEKDAYS.map((d) => d.n).filter((n) => next.includes(n)))
+            }}
+            className={cx(
+              'grid size-9 place-items-center border-2 border-[#10201f] font-display text-[10px]',
+              on ? 'bg-[#ffd166] text-[#10201f]' : 'bg-white text-ink-soft',
+            )}
+          >
+            {day.short}
+          </button>
+        )
+      })}
+      {value.length < 7 && (
+        <button
+          type="button"
+          onClick={() => onChange(ALL_WEEKDAYS)}
+          className="min-h-9 border-2 border-[#10201f]/30 bg-white px-2 text-[11.5px] text-ink-soft hover:bg-[#fff8e6]"
+        >
+          Chaque jour
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A daily gesture with no end date: one tick per day, and the run of days is
+ * read from those ticks. The strip accepts a past day, so a forgotten evening
+ * can be written the next morning without pretending it never happened.
+ */
+function RitualCard({
+  goal,
+  today,
+  title,
+  onTitle,
+  weekdays,
+  onWeekdays,
+  onChange,
+}: {
+  goal: Goal
+  today: string
+  title: string
+  onTitle: (value: string) => void
+  weekdays: number[]
+  onWeekdays: (value: number[]) => void
+  onChange: (goalId: string, ritual: Ritual | null) => void
+}) {
+  const ritual = goal.ritual
+  const streak = ritualStreak(ritual, today)
+  const doneToday = !!ritual?.days.includes(today)
+  const plannedToday = ritualPlanned(ritual, today)
+  const recent = dayRange(addDays(today, -13), today)
+  const nextPlanned = (() => {
+    if (!ritual) return today
+    for (let i = 1; i <= 7; i++) {
+      const day = addDays(today, i)
+      if (ritual.weekdays.includes(fromISO(day).getDay())) return day
+    }
+    return today
+  })()
+
+  const start = () => {
+    const clean = title.trim()
+    if (!clean) return
+    onChange(goal.id, makeRitual(clean, today, weekdays))
+    onTitle('')
+    onWeekdays(ALL_WEEKDAYS)
+  }
+
+  return (
+    <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-[11px] leading-[1.8]">LE RITUEL DU JOUR</h2>
+        {ritual && (
+          <span className="text-[12px] text-ink-soft">
+            {streak > 0
+              ? `${streak} jour${streak > 1 ? 's' : ''} d’affilée`
+              : ritual.days.length > 0
+                ? 'série à relancer'
+                : 'pas encore commencé'}
+          </span>
+        )}
+      </div>
+
+      {!ritual ? (
+        <>
+          <p className="mt-2 max-w-[52ch] text-[13px] leading-[1.45] text-ink-soft">
+            Un geste à répéter chaque jour, sans date de fin. Coche-le le soir : la série se construit toute seule.
+          </p>
+          <form
+            className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
+            onSubmit={(e) => {
+              e.preventDefault()
+              start()
+            }}
+          >
+            <div className="min-w-0 flex-1">
+              <Field label="Le geste du jour">
+                <Input
+                  value={title}
+                  maxLength={90}
+                  placeholder="Dix minutes de lecture"
+                  onChange={(e) => onTitle(e.target.value)}
+                />
+              </Field>
+            </div>
+            <Button type="submit" variant="secondary" size="sm" disabled={!title.trim()}>
+              <Plus className="size-4" aria-hidden />
+              Commencer
+            </Button>
+          </form>
+          <p className="mt-3 text-[11px] font-semibold tracking-[0.08em] text-ink-soft uppercase">Quels jours ?</p>
+          <div className="mt-1.5">
+            <WeekdayPicker value={weekdays} onChange={onWeekdays} name="Jours du rituel" />
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-[14.5px] leading-[1.3] font-semibold">{ritual.title}</p>
+          <p className="mt-0.5 text-[12.5px] text-ink-soft">
+            {ritualFrequencyLabel(ritual)} · {ritual.days.length} jour{ritual.days.length > 1 ? 's' : ''} en tout
+            {ritual.since ? ` · depuis le ${longDayLabel(ritual.since)}` : ''}
+          </p>
+
+          {plannedToday ? (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={doneToday}
+              aria-label={doneToday ? 'Décocher aujourd’hui' : 'Cocher aujourd’hui'}
+              onClick={() => onChange(goal.id, toggleRitualDay(goal, today).ritual)}
+              className="mt-3 inline-flex min-h-10 items-center gap-2 border-2 border-[#10201f] px-3 text-[13px] font-semibold shadow-[2px_2px_0_rgb(16_32_31/0.18)]"
+              style={{ backgroundColor: doneToday ? '#ffd166' : '#fff' }}
+            >
+              <span className="grid size-5 place-items-center border-2 border-[#10201f] bg-white">
+                {doneToday && <Check className="size-3.5" aria-hidden />}
+              </span>
+              {doneToday ? 'Fait aujourd’hui' : 'Marquer fait aujourd’hui'}
+            </button>
+          ) : (
+            <p className="mt-3 border-2 border-dashed border-[#10201f]/30 bg-white px-3 py-2 text-[12.5px] text-ink-soft">
+              Repos aujourd’hui. Prochain jour : {longDayLabel(nextPlanned)}.
+            </p>
+          )}
+
+          <ol className="mt-4 flex gap-1" aria-label="Les quatorze derniers jours du rituel">
+            {recent.map((day) => {
+              const done = ritual.days.includes(day)
+              return (
+                <li key={day} className="flex-1">
+                  <button
+                    type="button"
+                    aria-pressed={done}
+                    aria-label={`${longDayLabel(day)} : ${done ? 'fait' : ritual.weekdays.includes(fromISO(day).getDay()) ? 'non fait' : 'jour de repos'}`}
+                    onClick={() => onChange(goal.id, toggleRitualDay(goal, day).ritual)}
+                    className={cx(
+                      'grid h-9 w-full place-items-center border-2 border-[#10201f] font-display text-[9px]',
+                      done ? 'bg-[#ffd166] text-[#10201f]' : ritual.weekdays.includes(fromISO(day).getDay()) ? 'bg-white text-ink-soft' : 'bg-[#e6e0d0] text-ink-soft/60',
+                      day === today && 'shadow-[0_0_0_2px_rgb(16_32_31/0.25)]',
+                    )}
+                  >
+                    {Number(day.slice(-2))}
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          <p className="mt-1 flex justify-between text-[10.5px] text-ink-soft">
+            <span>il y a deux semaines</span>
+            <span>aujourd’hui</span>
+          </p>
+
+          <details className="mt-3 border-t-2 border-line pt-2">
+            <summary className="cursor-pointer text-[12px] text-ink-soft">Changer les jours</summary>
+            <div className="mt-2">
+              <WeekdayPicker
+                value={ritual.weekdays}
+                onChange={(days) => onChange(goal.id, { ...ritual, weekdays: days })}
+                name="Jours du rituel"
+              />
+            </div>
+          </details>
+
+          <details className="mt-2 border-t-2 border-line pt-2">
+            <summary className="cursor-pointer text-[12px] text-ink-soft">Arrêter ce rituel</summary>
+            <p className="mt-1 text-[12.5px] leading-[1.4] text-ink-soft">Les jours déjà cochés seront perdus.</p>
+            <Button variant="ghost" size="sm" className="mt-1" onClick={() => onChange(goal.id, null)}>
+              Oui, arrêter
+            </Button>
+          </details>
+        </>
+      )}
+    </section>
   )
 }
 

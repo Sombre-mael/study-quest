@@ -1,6 +1,6 @@
 import type { IconKey } from '../data'
 import { normalizeDefi, type DefiRun } from './defi'
-import { diffDays, isISODate, type ISODate } from './dates'
+import { addDays, diffDays, fromISO, isISODate, type ISODate } from './dates'
 import { uid } from './format'
 import type { NotionState } from './world'
 
@@ -27,6 +27,34 @@ export type GoalStep = {
   title: string
   /** The day it was actually done; null while it is still ahead. */
   doneAt: ISODate | null
+}
+
+/** The seven days, Monday first, so a picker reads like a French calendar. */
+export const WEEKDAYS: Array<{ n: number; short: string; long: string }> = [
+  { n: 1, short: 'L', long: 'lundi' },
+  { n: 2, short: 'M', long: 'mardi' },
+  { n: 3, short: 'M', long: 'mercredi' },
+  { n: 4, short: 'J', long: 'jeudi' },
+  { n: 5, short: 'V', long: 'vendredi' },
+  { n: 6, short: 'S', long: 'samedi' },
+  { n: 0, short: 'D', long: 'dimanche' },
+]
+
+export const ALL_WEEKDAYS = WEEKDAYS.map((day) => day.n)
+
+/**
+ * A gesture repeated on chosen days, with no end date. One tick per day it was
+ * really done; the streak is read from those days, never kept in a counter, so
+ * a forgotten day cannot be hidden. Days that are not planned break nothing.
+ */
+export type Ritual = {
+  title: string
+  /** The day it started. */
+  since: ISODate
+  /** The days of the week it is planned for (`0` is Sunday). */
+  weekdays: number[]
+  /** Every day it was really done, oldest first, one entry per day. */
+  days: ISODate[]
 }
 
 /** Where a quest stands. A closed quest leaves the map but keeps its story. */
@@ -64,6 +92,8 @@ export type Goal = {
   nextAction: string
   /** Paliers, in the order they should be tried. May be empty. */
   steps: GoalStep[]
+  /** A daily gesture, tracked day after day. None until the player starts one. */
+  ritual: Ritual | null
   status: GoalStatus
   /** The day it was closed, for an achieved or abandoned quest. */
   closedAt: ISODate | null
@@ -92,6 +122,60 @@ export function reviewGoal(quest: Quest, goalId: string, verdict: ReviewVerdict,
 
 export function makeStep(title: string): GoalStep {
   return { id: uid(), title: title.trim(), doneAt: null }
+}
+
+export function makeRitual(title: string, since: ISODate, weekdays: number[] = ALL_WEEKDAYS): Ritual {
+  return { title: title.trim(), since, weekdays: normalizeWeekdays(weekdays), days: [] }
+}
+
+/** Keeps only real day numbers, Monday-first order, no duplicate. */
+export function normalizeWeekdays(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return ALL_WEEKDAYS
+  const kept = WEEKDAYS.map((day) => day.n).filter((n) => raw.includes(n))
+  return kept.length ? kept : ALL_WEEKDAYS
+}
+
+/** Is this date one of the days the ritual is planned for? */
+export function ritualPlanned(ritual: Ritual | null, day: ISODate): boolean {
+  return !!ritual && ritual.weekdays.includes(fromISO(day).getDay())
+}
+
+/** "chaque jour" or "lundi, jeudi" — the frequency in words. */
+export function ritualFrequencyLabel(ritual: Ritual | null): string {
+  if (!ritual) return ''
+  if (ritual.weekdays.length >= 7) return 'chaque jour'
+  return WEEKDAYS.filter((day) => ritual.weekdays.includes(day.n))
+    .map((day) => day.long)
+    .join(', ')
+}
+
+/**
+ * Planned days in a row up to today. A planned day not ticked yet today keeps
+ * yesterday's run, because the day is not over; days off are skipped.
+ */
+export function ritualStreak(ritual: Ritual | null, today: ISODate): number {
+  if (!ritual) return 0
+  const done = new Set(ritual.days)
+  let day = ritualPlanned(ritual, today) && !done.has(today) ? addDays(today, -1) : today
+  let count = 0
+  for (let i = 0; i < 400; i++) {
+    if (!ritualPlanned(ritual, day)) {
+      day = addDays(day, -1)
+      continue
+    }
+    if (!done.has(day)) break
+    count++
+    day = addDays(day, -1)
+  }
+  return count
+}
+
+/** Ticks or unticks one day of the ritual. */
+export function toggleRitualDay(goal: Goal, day: ISODate): Goal {
+  if (!goal.ritual) return goal
+  const done = goal.ritual.days.includes(day)
+  const days = done ? goal.ritual.days.filter((it) => it !== day) : [...goal.ritual.days, day].sort()
+  return { ...goal, ritual: { ...goal.ritual, days } }
 }
 
 /** The five domains the map is made of. A goal picks exactly one. */
@@ -220,6 +304,7 @@ export function makeGoal(input: {
     targetDate: input.targetDate ?? null,
     nextAction: (input.nextAction ?? '').trim(),
     steps: input.steps ?? [],
+    ritual: null,
     status: 'active',
     closedAt: null,
   }
@@ -366,6 +451,20 @@ export function applyPlay(quest: Quest, notion: PlaySubject, score: { correct: n
   }
 }
 
+function normalizeRitual(raw: unknown): Ritual | null {
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as Partial<Ritual>
+  if (typeof value.title !== 'string' || !value.title.trim()) return null
+  const days = (Array.isArray(value.days) ? value.days : []).filter((day): day is ISODate => typeof day === 'string' && isISODate(day))
+  const unique = [...new Set(days)].sort()
+  return {
+    title: value.title.trim(),
+    since: typeof value.since === 'string' && isISODate(value.since) ? value.since : (unique[0] ?? ''),
+    weekdays: normalizeWeekdays(value.weekdays),
+    days: unique,
+  }
+}
+
 function normalizeSteps(raw: unknown): GoalStep[] {
   if (!Array.isArray(raw)) return []
   return raw
@@ -394,6 +493,7 @@ export function normalizeQuest(raw: unknown): Quest {
       targetDate: typeof g.targetDate === 'string' && isISODate(g.targetDate) ? g.targetDate : null,
       nextAction: typeof g.nextAction === 'string' ? g.nextAction.trim() : '',
       steps: normalizeSteps(g.steps),
+      ritual: normalizeRitual(g.ritual),
       status: isGoalStatus(g.status) ? g.status : 'active',
       closedAt: typeof g.closedAt === 'string' ? g.closedAt : null,
     }))

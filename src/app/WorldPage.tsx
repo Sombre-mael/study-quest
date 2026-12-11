@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Clock, Cloud, Compass, Layers, Lock, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Timer, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Clock, Cloud, Compass, Flame, Layers, Lock, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Timer, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
@@ -19,6 +19,7 @@ import {
   isOpenGoal,
   LIFE_DOMAINS,
   makeGoal,
+  ritualStreak,
   stepProgress,
   withoutGoal,
   type Goal,
@@ -473,6 +474,15 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
                   <span>
                     {notion?.cards.length ?? 0} carte{(notion?.cards.length ?? 0) > 1 ? 's' : ''}
                   </span>
+                  {goal.ritual && (
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a5a12]">
+                      <Flame className="size-3.5" aria-hidden />
+                      {(() => {
+                        const run = ritualStreak(goal.ritual, today)
+                        return run > 0 ? `rituel : ${run} j d’affilée` : 'rituel à relancer'
+                      })()}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-1 border-t-2 border-line pt-2">
                   <Link
