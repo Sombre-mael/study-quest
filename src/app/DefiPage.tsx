@@ -609,7 +609,7 @@ function ProofNote() {
     <section className="on-light border-2 border-[#10201f]/20 bg-[#fff8e6] p-5 text-ink">
       <h2 className="font-display text-[11px] leading-[1.8]">LA RÈGLE DU JEU</h2>
       <ul className="mt-2 grid gap-2 text-[12.5px] leading-[1.35]">
-        {['Une scène, deux choix', 'Trois cartes au maximum', 'Changer d’exemple garde les jours faits', 'Jour 7 : aucun indice'].map((rule) => (
+        {['Une scène, deux choix', 'Trois cartes au maximum', 'Changer de cas remet les sept jours à zéro', 'Jour 7 : aucun indice'].map((rule) => (
           <li key={rule} className="flex items-baseline gap-2">
             <span className="size-1.5 shrink-0 -translate-y-px bg-teal-900" aria-hidden />
             {rule}

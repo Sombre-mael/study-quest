@@ -71,6 +71,8 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
 
   // A brand-new world shows one thing to do, not the whole machine.
   const firstRun = quest.goals.length === 0
+  const openGoal = quest.goals.find(isOpenGoal)
+  const questHref = openGoal ? `/epreuve/${encodeURIComponent(goalNotionId(openGoal.id))}` : null
 
   return (
     <PageShell>
@@ -89,7 +91,7 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
           </p>
         ) : (
           <>
-            <LoopBand />
+            {world.counts.days === 0 && <LoopBand />}
 
             <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <CountChip value={world.counts.goals} one="quête" many="quêtes" />
@@ -138,9 +140,9 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
       ) : (
         <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="grid gap-5">
-            <FirstStepPanel quest={quest} today={today} onSaveQuest={onSaveQuest} reviewHref={reviewHref} />
-            <DefiPanel quest={quest} />
+            <FirstStepPanel quest={quest} today={today} onSaveQuest={onSaveQuest} reviewHref={reviewHref} questHref={questHref} />
             <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
+            <DefiPanel quest={quest} />
             <DomainMap zones={world.zones} />
             <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
           </div>
@@ -202,6 +204,29 @@ function CountChip({ value, one, many }: { value: number; one: string; many: str
 /** The seven-day path on the home screen: where you are, and the next scene. */
 function DefiPanel({ quest }: { quest: Quest }) {
   const run = quest.defi
+
+  // A week nobody started stays an invitation: the quest comes first.
+  if (!run) {
+    return (
+      <section className="on-light border-2 border-[#10201f]/30 bg-card p-5 text-ink shadow-card">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-[11px] leading-[1.8]">DÉFI · 7 JOURS</h2>
+          <span className="font-display text-[9px] tracking-[0.06em] text-ink-soft uppercase">Facultatif</span>
+        </div>
+        <p className="mt-2 max-w-[56ch] text-[13.5px] leading-[1.45] text-ink-soft">
+          Sept scènes courtes, une par jour, écrites pour le domaine de ta quête. Rien à écrire.
+        </p>
+        <Link
+          href="/defi"
+          className="mt-3 inline-flex min-h-9 items-center gap-1 text-[12.5px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
+        >
+          Voir le défi
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </section>
+    )
+  }
+
   const next = defiNext(run)
   const done = defiSolved(run)
   const complete = defiComplete(run)
@@ -799,6 +824,9 @@ function CharacterCard({ attributes, sum, level }: { attributes: Attributes; sum
       <h2 className="font-display text-[11px] leading-[1.8]">TON PERSONNAGE</h2>
       <p className="mt-1 text-[12.5px] text-ink-soft">
         Niv. {level} · {sum} / 500 points
+      </p>
+      <p className="mt-1 text-[11.5px] leading-[1.4] text-ink-soft">
+        Ces points viennent des quêtes et des gestes. Les XP de l’en-tête viennent des séances du planning.
       </p>
 
       <ul className="mt-4 grid gap-3.5">

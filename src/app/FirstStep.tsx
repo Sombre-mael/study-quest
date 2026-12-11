@@ -4,31 +4,66 @@ import { useState } from 'react'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { longDayLabel, type ISODate } from '../lib/dates'
-import type { Quest } from '../lib/quest'
-import { navigate } from '../lib/router'
+import { isOpenGoal, type Quest } from '../lib/quest'
+import { Link, navigate } from '../lib/router'
 
 // The first victory, before any card is written. Ninety seconds, one real
 // gesture, no quiz: what the objectifs screen asks for is a win, not a setup.
 // The evening's note is the point — "demain, refais-le sans lire" gives the
 // player a reason to come back that a badge never does.
+//
+// The gesture speaks about the quest. A language goal gets "dans cette langue",
+// a body goal stays standing, and everyone gets the same opening word, so the
+// first day never starts in front of a blank page.
 
-/** The standing first gesture, used until the player has done it once. */
+/** The standing first gesture, used when no quest exists yet. */
 export const FIRST_STEP_TEXT = 'Présente-toi à voix haute en trois phrases.'
+
+/** The opening note under the gesture: what to say first, in every domain. */
+const OPENING_NOTE = 'Commence par « Je veux… », dis pourquoi, puis le premier geste.'
+
+/** The gesture, in the words of the quest's domain. */
+const DOMAIN_STEP: Record<string, string> = {
+  corps: 'Tiens-toi debout 90 secondes et dis à voix haute ce que tu veux tenir.',
+  esprit: 'Dis à voix haute trois phrases sur ton objectif.',
+  liens: 'Dis à voix haute trois phrases, comme si tu parlais à quelqu’un.',
+  metier: 'Dis à voix haute trois phrases, comme devant un collègue.',
+  creation: 'Dis à voix haute trois phrases, comme si tu montrais ton travail.',
+}
+
+/** The domain's own word on the gesture, under the text. */
+const DOMAIN_NOTE: Record<string, string> = {
+  esprit: 'Si c’est une langue, dis-les dans cette langue, même maladroit.',
+}
+
+export function firstStepFor(quest: Quest): { text: string; note: string } {
+  const goal = quest.goals.find(isOpenGoal)
+  if (!goal) return { text: FIRST_STEP_TEXT, note: OPENING_NOTE }
+  return {
+    text: DOMAIN_STEP[goal.domainId] ?? FIRST_STEP_TEXT,
+    note: [DOMAIN_NOTE[goal.domainId], OPENING_NOTE].filter(Boolean).join(' '),
+  }
+}
 
 export function FirstStepPanel({
   quest,
   today,
   onSaveQuest,
   reviewHref,
+  questHref,
 }: {
   quest: Quest
   today: ISODate
   onSaveQuest: (quest: Quest) => void
   /** The first notion with cards, or null while none exists. */
   reviewHref: string | null
+  /** The open quest to continue, or null when none exists. */
+  questHref: string | null
 }) {
   const step = quest.firstSteps[quest.firstSteps.length - 1]
-  const text = step?.text ?? FIRST_STEP_TEXT
+  const standing = firstStepFor(quest)
+  const text = step?.text ?? standing.text
+  const note = step ? OPENING_NOTE : standing.note
   const doneToday = step?.date === today
   const days = quest.firstSteps.length
   const [open, setOpen] = useState(false)
@@ -84,19 +119,42 @@ export function FirstStepPanel({
         <>
           <p className="mt-2 text-[13px] text-ink-soft">Pas de quiz, pas de carte à écrire : une action réelle, tout de suite.</p>
           <p className="mt-2 border-2 border-[#10201f]/15 bg-[#fff8e6] px-3 py-2.5 text-[15px] leading-[1.35] font-semibold">{text}</p>
+          <p className="mt-2 text-[12.5px] leading-[1.45] text-ink-soft">{note}</p>
         </>
       )}
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Button onClick={start} className="sm:flex-1">
-          <Sparkles aria-hidden />
-          {step ? 'Refaire mon premier pas' : 'Faire mon premier pas'}
-        </Button>
-        <Button variant="secondary" onClick={review} disabled={!reviewHref} className="sm:flex-1">
-          Réviser une carte
-          <ArrowRight aria-hidden />
-        </Button>
-      </div>
+      {step && questHref ? (
+        <div className="mt-4 grid gap-2">
+          <Link
+            href={questHref}
+            className="inline-flex min-h-10 items-center justify-center gap-2 border-2 border-[#10201f] bg-teal-900 px-4 text-[14px] font-semibold tracking-[0.04em] text-white uppercase shadow-[3px_3px_0_rgb(2_30_28/0.45)] hover:bg-teal-950"
+          >
+            Ouvrir ma quête
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="secondary" onClick={review} disabled={!reviewHref} className="sm:flex-1">
+              Réviser une carte
+              <ArrowRight aria-hidden />
+            </Button>
+            <Button variant="secondary" onClick={start} className="sm:flex-1">
+              <Sparkles aria-hidden />
+              Refaire mon premier pas
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <Button onClick={start} className="sm:flex-1">
+            <Sparkles aria-hidden />
+            Faire mon premier pas
+          </Button>
+          <Button variant="secondary" onClick={review} disabled={!reviewHref} className="sm:flex-1">
+            Réviser une carte
+            <ArrowRight aria-hidden />
+          </Button>
+        </div>
+      )}
       {!reviewHref && (
         <p className="mt-2 text-[12px] text-ink-soft">Aucune carte à réviser encore : écris-en une dans une quête, elle apparaîtra ici.</p>
       )}
@@ -111,9 +169,9 @@ export function FirstStepPanel({
           finished ? (
             <>
               <Button onClick={close}>Retour au monde</Button>
-              {reviewHref && (
-                <Button variant="secondary" onClick={review}>
-                  Réviser une carte
+              {questHref && (
+                <Button variant="secondary" onClick={() => { close(); navigate(questHref) }}>
+                  Ouvrir ma quête
                 </Button>
               )}
             </>
@@ -149,10 +207,7 @@ export function FirstStepPanel({
           <div className="pb-2">
             <p className="text-[13px] text-ink-soft">Dis-le à voix haute, maintenant. Personne ne t’écoute : c’est justement le but.</p>
             <p className="mt-3 border-2 border-[#10201f] bg-[#fff8e6] px-4 py-5 text-[20px] leading-[1.4] font-semibold">{text}</p>
-            <p className="mt-3 text-[12.5px] leading-[1.5] text-ink-soft">
-              Une phrase sur qui tu es, une sur ce que tu veux, une sur ce que tu fais aujourd’hui. Hésiter fait partie du geste — tu le refais
-              demain.
-            </p>
+            <p className="mt-3 text-[12.5px] leading-[1.5] text-ink-soft">{note} Hésiter fait partie du geste — tu le refais demain.</p>
           </div>
         )}
       </Dialog>
