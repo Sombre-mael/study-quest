@@ -3,7 +3,9 @@
 // session token is stored only as a SHA-256 fingerprint, so a copy of the
 // database cannot be replayed as a login.
 
-const ITERATIONS = 210_000
+// Cloudflare refuses PBKDF2 above 100 000 rounds, and plain workerd does not:
+// this is the strongest count the deployed Worker accepts.
+const ITERATIONS = 100_000
 const SALT_BYTES = 16
 const KEY_BYTES = 32
 const TOKEN_BYTES = 32

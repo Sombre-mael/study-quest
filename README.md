@@ -180,7 +180,7 @@ e-mail et un mot de passe. Un autre appareil connecté retrouve le même plan,
 et un navigateur nettoyé aussi. Sans compte, rien ne change : tout reste local.
 
 - Le mot de passe n'est jamais stocké : la base garde une empreinte PBKDF2
-  (210 000 tours, SHA-256). Chaque appareil reçoit un jeton, stocké lui aussi
+  (100 000 tours, SHA-256 — le maximum que Cloudflare accepte). Chaque appareil reçoit un jeton, stocké lui aussi
   sous forme d'empreinte seulement.
 - Une révision par compte. Un appareil qui écrit sur une copie déjà dépassée
   est refusé, et l'app demande lequel des deux plannings garder : aucun
