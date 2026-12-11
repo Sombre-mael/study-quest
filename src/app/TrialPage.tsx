@@ -525,6 +525,30 @@ function RitualCard({
           </details>
 
           <details className="mt-2 border-t-2 border-line pt-2">
+            <summary className="cursor-pointer text-[12px] text-ink-soft">Renommer le rituel</summary>
+            <form
+              className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const clean = String(new FormData(e.currentTarget).get('nom') ?? '').trim()
+                if (!clean) return
+                onChange(goal.id, { ...ritual, title: clean })
+                e.currentTarget.closest('details')?.removeAttribute('open')
+              }}
+            >
+              <div className="min-w-0 flex-1">
+                <Field label="Nom du rituel">
+                  <Input name="nom" defaultValue={ritual.title} maxLength={90} />
+                </Field>
+              </div>
+              <Button type="submit" variant="secondary" size="sm">
+                Enregistrer
+              </Button>
+            </form>
+            <p className="mt-1 text-[11.5px] text-ink-soft">Les jours déjà cochés et la série restent en place.</p>
+          </details>
+
+          <details className="mt-2 border-t-2 border-line pt-2">
             <summary className="cursor-pointer text-[12px] text-ink-soft">Arrêter ce rituel</summary>
             <p className="mt-1 text-[12.5px] leading-[1.4] text-ink-soft">Les jours déjà cochés seront perdus.</p>
             <Button variant="ghost" size="sm" className="mt-1" onClick={() => onChange(goal.id, null)}>

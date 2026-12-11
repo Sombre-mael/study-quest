@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Clock, Cloud, Compass, Flame, Layers, Lock, Pause, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Timer, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Clock, Cloud, Compass, Flame, Layers, Lock, Pause, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Timer, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
@@ -8,11 +8,12 @@ import { Tag, TagItem, TagList } from '../components/Tag'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
-import { DEFI_DAYS, defiComplete, defiNext, defiPlan, defiRecord, defiSolved } from '../lib/defi'
+import { DEFI_DAYS, defiCaseFor, defiComplete, defiNext, defiPlan, defiRecord, defiSolved } from '../lib/defi'
 import { longDayLabel } from '../lib/dates'
 import { formatDuration } from '../lib/format'
 import {
   daysLate,
+  DEFAULT_DOMAIN_ID,
   domainOf,
   goalNotionId,
   GOAL_STATUS,
@@ -204,9 +205,10 @@ function DefiPanel({ quest }: { quest: Quest }) {
   const next = defiNext(run)
   const done = defiSolved(run)
   const complete = defiComplete(run)
-  // The scenery is the player's; without a run, the panel shows the default
-  // one so the first scene still has something to invite them with.
-  const plan = defiPlan(run?.example)
+  // The week follows the quest: without a run, the panel shows the case of the
+  // first open goal's domain, so the first scene already speaks about it.
+  const activeCase = defiCaseFor(quest.goals.find(isOpenGoal)?.domainId ?? DEFAULT_DOMAIN_ID)
+  const plan = defiPlan(run, activeCase.id)
   const day = plan.days.find((it) => it.day === Math.min(next, DEFI_DAYS))!
 
   return (
@@ -224,7 +226,7 @@ function DefiPanel({ quest }: { quest: Quest }) {
           Jour {day.day} · {day.title}
         </p>
       </div>
-      <SceneCard where={plan.example.where} thing={plan.example.thing} day={day.day} />
+      <SceneCard where={plan.case.where} focus={plan.case.focus} day={day.day} />
 
       <ol className="mt-3 flex gap-1" aria-label={`Progression du défi, ${done} jour${done > 1 ? 's' : ''} sur ${DEFI_DAYS}`}>
         {plan.days.map((it) => (
@@ -253,17 +255,9 @@ function DefiPanel({ quest }: { quest: Quest }) {
           href="/defi"
           className="inline-flex min-h-10 items-center gap-1.5 border-2 border-[#10201f] bg-teal-900 px-3 text-[12.5px] font-semibold tracking-[0.04em] text-white uppercase shadow-[3px_3px_0_rgb(2_22_20/0.35)] hover:bg-teal-950"
         >
-          {complete ? 'Voir ma preuve' : run ? 'Reprendre le défi' : 'Choisir mon exemple'}
+          {complete ? 'Voir ma preuve' : run ? 'Reprendre le défi' : 'Choisir mon cas'}
           <ArrowRight className="size-4" aria-hidden />
         </Link>
-        {run && (
-          <Link
-            href="/defi"
-            className="inline-flex min-h-10 items-center gap-1.5 border-2 border-[#10201f]/25 bg-white px-3 text-[12.5px] font-semibold text-ink hover:bg-[#fff8e6]"
-          >
-            <Pencil className="size-3.5" aria-hidden /> Changer mon exemple
-          </Link>
-        )}
       </div>
     </section>
   )

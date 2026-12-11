@@ -1,4 +1,8 @@
 import { isISODate, type ISODate } from './dates'
+import { CORPS_CASE } from './defiCases/corps'
+import { CREATION_CASE } from './defiCases/creation'
+import { ESPRIT_CASE } from './defiCases/esprit'
+import { LIENS_CASE } from './defiCases/liens'
 import { uid } from './format'
 
 // The signature mechanic: seven days, one scene and two choices a day, and a
@@ -43,47 +47,31 @@ export type DefiDay = {
   proof?: { prompt: string; model: string }
 }
 
-/**
- * The scenery the player brings: where it happens, and the one thing that
- * cannot be given twice. `where` is shown as a label; `thing` is written into
- * the scenes as a definite noun phrase, so it must read as one.
- */
-export type DefiExample = { where: string; thing: string }
+/** The five life domains each bring their own week; the case is its story. */
+export type DefiCaseId = 'corps' | 'esprit' | 'liens' | 'metier' | 'creation'
 
-export const DEFI_ID = 'derniere-place'
 export const DEFI_DAYS = 7
 /** A passed card moves to the next format; there is never a fourth. */
 export const DEFI_CARD_LIMIT = 3
-export const DEFI_TITLE = 'La même place, deux fois'
+/** The act written on the map when a day of the week is solved. */
+export const DEFI_TITLE = 'Défi de sept jours'
 
-export const DEFI_DEFAULT_EXAMPLE: DefiExample = {
-  where: 'le club de grimpe',
-  thing: 'la dernière place du cours de 18 h',
-}
+/** The métier case keeps the scene the week was first written for. */
+const METIER_EXAMPLE = { where: 'le club de grimpe', thing: 'la dernière place du cours de 18 h' }
 
-/** Three ready-made scenes, to start without writing a word. */
-export const DEFI_EXAMPLES: DefiExample[] = [
-  DEFI_DEFAULT_EXAMPLE,
-  { where: 'la boutique de vinyles', thing: 'le dernier exemplaire du tirage' },
-  { where: 'le cabinet de kiné', thing: 'le dernier créneau du mardi' },
-]
+/** The week a player without a matching quest lands on. */
+export const DEFAULT_DEFI_CASE: DefiCaseId = 'esprit'
 
-/** Trims a written example; anything too short is not an example yet. */
-export function defiExample(raw: unknown): DefiExample | null {
-  if (!raw || typeof raw !== 'object') return null
-  const value = raw as Partial<DefiExample>
-  const where = typeof value.where === 'string' ? value.where.trim().replace(/\s+/g, ' ').slice(0, 60) : ''
-  const thing = typeof value.thing === 'string' ? value.thing.trim().replace(/\s+/g, ' ').slice(0, 80) : ''
-  if (where.length < 2 || thing.length < 3) return null
-  return { where, thing }
+export function isDefiCase(value: unknown): value is DefiCaseId {
+  return value === 'corps' || value === 'esprit' || value === 'liens' || value === 'metier' || value === 'creation'
 }
 
 /**
- * The seven scenes, written for one example. Nothing here is stored except the
- * example itself: changing it rewrites the week, it never rewrites progress.
+ * The seven scenes of the métier case: a place granted twice. The other
+ * domains each write their own week, in their own words.
  */
-export function defiDays(example?: DefiExample | null): DefiDay[] {
-  const { thing } = defiExample(example) ?? DEFI_DEFAULT_EXAMPLE
+function metierDays(): DefiDay[] {
+  const { thing } = METIER_EXAMPLE
 
   return [
     {
@@ -392,15 +380,47 @@ export function defiDays(example?: DefiExample | null): DefiDay[] {
   ]
 }
 
-/** Everything the week needs for one example: its title, its hook, its scenes. */
-export function defiPlan(example?: DefiExample | null) {
-  const picked = defiExample(example) ?? DEFI_DEFAULT_EXAMPLE
-  return {
-    title: DEFI_TITLE,
-    example: picked,
-    hook: `Deux personnes obtiennent ${picked.thing} en même temps. Toutes les deux ont reçu une confirmation.`,
-    days: defiDays(picked),
-  }
+/** One week: its title, its hook, the place the pictures name, its seven scenes. */
+export type DefiCase = {
+  id: DefiCaseId
+  title: string
+  hook: string
+  /** The place written on each picture's caption. */
+  where: string
+  /** The one thing the week turns around, in the player's words. */
+  focus: string
+  days: DefiDay[]
+}
+
+export const DEFI_CASES: Record<DefiCaseId, DefiCase> = {
+  corps: CORPS_CASE,
+  esprit: ESPRIT_CASE,
+  liens: LIENS_CASE,
+  metier: {
+    id: 'metier',
+    title: 'La même place, deux fois',
+    hook: `Deux personnes obtiennent ${METIER_EXAMPLE.thing} en même temps. Toutes les deux ont reçu une confirmation.`,
+    where: METIER_EXAMPLE.where,
+    focus: METIER_EXAMPLE.thing,
+    days: metierDays(),
+  },
+  creation: CREATION_CASE,
+}
+
+/** The case of a domain, with the mind's week standing in for anything odd. */
+export function defiCaseFor(domainId: string): DefiCase {
+  return isDefiCase(domainId) ? DEFI_CASES[domainId] : DEFI_CASES[DEFAULT_DEFI_CASE]
+}
+
+/** The case a run is played on, with the default standing in for older saves. */
+export function defiCaseTitle(caseId: unknown): string {
+  return isDefiCase(caseId) ? DEFI_CASES[caseId].title : DEFI_CASES[DEFAULT_DEFI_CASE].title
+}
+
+/** Everything the week needs for a run, or for the case the page suggests. */
+export function defiPlan(run: DefiRun | null, fallback?: string) {
+  const picked = isDefiCase(run?.caseId) ? DEFI_CASES[run.caseId] : defiCaseFor(fallback ?? DEFAULT_DEFI_CASE)
+  return { title: picked.title, hook: picked.hook, case: picked, days: picked.days }
 }
 
 /** One solved day: the trace of the choice, or the written proof. */
@@ -414,19 +434,14 @@ export type DefiRecord = {
 export type DefiRun = {
   id: string
   startedAt: ISODate
-  /** The scene the player writes, kept so the week reads the same tomorrow. */
-  example: DefiExample
+  /** The case the week is played on; its solved days belong to it. */
+  caseId: DefiCaseId
   days: DefiRecord[]
 }
 
-/** Opens the week on a chosen example; nothing is counted until a day is solved. */
-export function startDefi(example: DefiExample, date: ISODate): DefiRun {
-  return { id: uid(), startedAt: date, example, days: [] }
-}
-
-/** Another scenery for the same week: the solved days stay exactly where they are. */
-export function setDefiExample(run: DefiRun, example: DefiExample): DefiRun {
-  return { ...run, example }
+/** Opens the week on a chosen case; nothing is counted until a day is solved. */
+export function startDefi(caseId: DefiCaseId, date: ISODate): DefiRun {
+  return { id: uid(), startedAt: date, caseId, days: [] }
 }
 
 export function defiRecord(run: DefiRun | null, day: number): DefiRecord | undefined {
@@ -454,9 +469,9 @@ export function defiComplete(run: DefiRun | null): boolean {
 export function solveDefiDay(
   run: DefiRun | null,
   day: number,
-  input: { date: ISODate; choiceId?: string | null; answer?: string | null; example?: DefiExample | null },
+  input: { date: ISODate; choiceId?: string | null; answer?: string | null; caseId?: DefiCaseId | null },
 ): DefiRun {
-  const base: DefiRun = run ?? startDefi(defiExample(input.example) ?? DEFI_DEFAULT_EXAMPLE, input.date)
+  const base: DefiRun = run ?? startDefi(input.caseId ?? DEFAULT_DEFI_CASE, input.date)
   if (defiRecord(base, day)) return base
   const record: DefiRecord = {
     day,
@@ -490,8 +505,12 @@ export function normalizeDefi(raw: unknown): DefiRun | null {
   return {
     id: value.id,
     startedAt: value.startedAt as string,
-    // Saves written before the example existed fall back to the club scene.
-    example: defiExample(value.example) ?? DEFI_DEFAULT_EXAMPLE,
+    // Saves written before the cases existed were played on the métier week.
+    caseId: isDefiCase(value.caseId)
+      ? value.caseId
+      : (value as { example?: unknown }).example
+        ? 'metier'
+        : DEFAULT_DEFI_CASE,
     days: days.sort((a, b) => a.day - b.day),
   }
 }

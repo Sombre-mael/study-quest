@@ -63,7 +63,7 @@ function Lamp({ x }: { x: number }) {
 
 /** What each day's picture argues, in three words, for the caption. */
 const SCENE_LABELS: Record<number, string> = {
-  1: 'La course',
+  1: 'La situation',
   2: 'La règle',
   3: 'Le nom',
   4: 'La preuve',
@@ -179,7 +179,7 @@ const SCENES: Record<number, () => ReactElement> = {
  * The day's picture. Shared with the home screen, so the challenge shows there
  * the same scene it shows here, never a sentence about it.
  */
-export function SceneCard({ where, thing, day }: { where: string; thing: string; day: number }) {
+export function SceneCard({ where, focus, day }: { where: string; focus: string; day: number }) {
   const Scene = SCENES[day] ?? SCENES[1]
   const label = SCENE_LABELS[day] ?? SCENE_LABELS[1]
   return (
@@ -189,7 +189,7 @@ export function SceneCard({ where, thing, day }: { where: string; thing: string;
         className="block h-auto w-full"
         shapeRendering="crispEdges"
         role="img"
-        aria-label={`Jour ${day}, ${label.toLowerCase()} : deux personnes et ${thing}`}
+        aria-label={`Jour ${day}, ${label.toLowerCase()} : ${focus}`}
       >
         <rect width="64" height="26" fill="#0a3833" />
         <rect y="7" width="64" height="1" fill="#0d4038" />
@@ -213,7 +213,7 @@ export function SceneCard({ where, thing, day }: { where: string; thing: string;
             {label} · J{day}
           </span>
         </div>
-        <p className="mt-0.5 text-[11.5px] leading-[1.3] text-white/85">« {thing} »</p>
+        <p className="mt-0.5 text-[11.5px] leading-[1.3] text-white/85">« {focus} »</p>
       </figcaption>
     </figure>
   )

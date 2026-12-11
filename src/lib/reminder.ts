@@ -4,7 +4,7 @@ import type { Item, LogEntry, Settings } from '../data'
 import { diffDays, type ISODate } from './dates'
 import { addDays } from './dates'
 import { streak } from './insights'
-import { goalNotionId, isOpenGoal, type Goal, type Quest } from './quest'
+import { goalNotionId, isOpenGoal, ritualStillDue, type Goal, type Quest } from './quest'
 import { syncPush } from './push'
 
 // A quest that sleeps should be able to say so, once, in a soft voice. This is
@@ -117,8 +117,10 @@ export function dailyNudgeBody(input: {
   today: ISODate
   goalMinutes: number
   plan?: { title: string; minutes: number } | null
+  /** The ritual still to do today, when today is one of its days. */
+  ritual?: { title: string } | null
 }): string {
-  const { log, today, goalMinutes, plan } = input
+  const { log, today, goalMinutes, plan, ritual } = input
   const { days } = streak(log, today)
   const minutes = log.filter((entry) => entry.date === today).reduce((sum, entry) => sum + entry.minutes, 0)
   const left = Math.max(1, Math.round(goalMinutes) - Math.round(minutes))
@@ -130,7 +132,10 @@ export function dailyNudgeBody(input: {
       : days === 1
         ? `Ta série t’attend. ${left} min et elle continue.`
         : `${left} min aujourd’hui et ta série démarre.`
-  const body = head ? `${head} ${line}` : line
+  // The ritual goes first: it is the one gesture planned for this evening, and
+  // it must survive the shortening below.
+  const marks = [ritual ? `Rituel : « ${ritual.title} ».` : null, head, line].filter(Boolean)
+  const body = marks.join(' ')
   return body.length > 160 ? `${body.slice(0, 157)}…` : body
 }
 
@@ -256,14 +261,16 @@ export function useDormantReminder(input: {
       // no Worker.
       const next = nextDormantReminder({ quest, items, log, today })
       const plan = todayPlan(items, today)
+      const ritual = ritualStillDue(quest, today)
       void syncPush({
         remindOn: settings.remindDormant ? (next?.date ?? null) : null,
         title: 'Ta quête dort',
         body: next ? `« ${next.goal.title} » n’a pas bougé depuis ${DORMANT_DAYS} jours.` : '',
-        url: '/planning',
+        // A ritual to do today is where a tap should land.
+        url: ritual ? `/epreuve/${encodeURIComponent(goalNotionId(ritual.goal.id))}` : '/planning',
         dailyHour: settings.remindDaily ? settings.remindHour : null,
         tzOffset: localOffset(),
-        dailyBody: dailyNudgeBody({ log, today, goalMinutes: settings.dailyGoal, plan }),
+        dailyBody: dailyNudgeBody({ log, today, goalMinutes: settings.dailyGoal, plan, ritual }),
         dailyBodyOn: today,
         studiedOn: studiedOn(log, today) ? today : null,
         catchUpHour: settings.remindCatchUp ? settings.catchUpHour : null,

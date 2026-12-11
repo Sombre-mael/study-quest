@@ -5,25 +5,24 @@ import { Button } from '../components/Button'
 import { longDayLabel } from '../lib/dates'
 import {
   DEFI_CARD_LIMIT,
+  DEFI_CASES,
   DEFI_DAYS,
-  DEFI_DEFAULT_EXAMPLE,
-  DEFI_EXAMPLES,
+  defiCaseFor,
   defiComplete,
-  defiExample,
   defiNext,
   defiPlan,
   defiRecord,
   defiSolved,
-  setDefiExample,
   solveDefiDay,
   startDefi,
   type DefiCard,
+  type DefiCase,
+  type DefiCaseId,
   type DefiChoice,
   type DefiDay,
-  type DefiExample,
   type DefiRun,
 } from '../lib/defi'
-import type { Quest } from '../lib/quest'
+import { DEFAULT_DOMAIN_ID, LIFE_DOMAINS, isOpenGoal, type Quest } from '../lib/quest'
 import { Link } from '../lib/router'
 import { SceneCard } from './DefiScene'
 import { PageShell } from './PageShell'
@@ -33,13 +32,16 @@ import { PageShell } from './PageShell'
 // last day is a written proof: no choices, no hint, just what you can do.
 // Progress lives in the save, so coming back never restarts the week.
 //
-// The scene is written by the player: the first screen asks where it happens
-// and what cannot exist twice, and every card is rewritten around it. Changing
-// the example later leaves the solved days untouched.
+// The week follows the quest: each life domain has its own case, written in
+// that domain's words, and the first screen offers the domain of the first
+// open goal. Changing the case restarts the week, so the saved days keep
+// meaning the same thing.
 
 export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: string; onSaveQuest: (quest: Quest) => void }) {
   const run = quest.defi
-  const plan = useMemo(() => defiPlan(run?.example), [run?.example])
+  // The quest chooses the case: its first open goal gives the domain.
+  const activeCase = defiCaseFor(quest.goals.find(isOpenGoal)?.domainId ?? DEFAULT_DOMAIN_ID)
+  const plan = useMemo(() => defiPlan(run, activeCase.id), [run, activeCase.id])
   const next = defiNext(run)
   const done = defiSolved(run)
   const complete = defiComplete(run)
@@ -61,7 +63,7 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
             <p className="mt-2 max-w-[54ch] text-[15px] text-white/85">{plan.hook}</p>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-white/65">
               <span>
-                Ton exemple · <span className="font-semibold text-white">{plan.example.where}</span>
+                Ton cas · <span className="font-semibold text-white">{domainName(plan.case.id)}</span>
               </span>
               {run && (
                 <button
@@ -70,7 +72,7 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
                   className="inline-flex min-h-8 items-center gap-1.5 border-2 border-white/45 bg-white/10 px-2.5 text-[12px] font-semibold text-white hover:bg-white/20"
                 >
                   <Pencil className="size-3.5" aria-hidden />
-                  Changer d’exemple
+                  Changer de cas
                 </button>
               )}
               <span aria-hidden>·</span>
@@ -86,17 +88,19 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
       </header>
 
       {!run ? (
-        <ExamplePicker
-          onSubmit={(example) => {
-            save(startDefi(example, today))
+        <CasePicker
+          suggested={activeCase}
+          onSubmit={(picked) => {
+            save(startDefi(picked, today))
           }}
         />
       ) : changing ? (
-        <ExamplePicker
-          current={run.example}
+        <CasePicker
+          suggested={DEFI_CASES[run.caseId]}
+          current={run.caseId}
           onCancel={() => setChanging(false)}
-          onSubmit={(example) => {
-            save(setDefiExample(run, example))
+          onSubmit={(picked) => {
+            save(startDefi(picked, today))
             setChanging(false)
           }}
         />
@@ -112,7 +116,7 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
                 key={day.day}
                 day={day}
                 days={plan.days}
-                example={plan.example}
+                scene={plan.case}
                 run={run}
                 onSolve={(choiceId, answer) => {
                   save(solveDefiDay(run, day.day, { date: today, choiceId, answer }))
@@ -134,80 +138,69 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
   )
 }
 
-/** First screen: the scene is the player's, so it is written before day one. */
-function ExamplePicker({
+/** The domain's name, or nothing when an old save names an unknown one. */
+function domainName(id: string): string {
+  return LIFE_DOMAINS.find((it) => it.id === id)?.name ?? ''
+}
+
+/**
+ * First screen: the week follows the quest, so the case of its domain is
+ * offered. Changing the case restarts the week, and says so.
+ */
+function CasePicker({
+  suggested,
   current,
   onSubmit,
   onCancel,
 }: {
-  current?: DefiExample
-  onSubmit: (example: DefiExample) => void
+  suggested: DefiCase
+  current?: DefiCaseId
+  onSubmit: (caseId: DefiCaseId) => void
   onCancel?: () => void
 }) {
-  const [where, setWhere] = useState(current?.where ?? DEFI_DEFAULT_EXAMPLE.where)
-  const [thing, setThing] = useState(current?.thing ?? DEFI_DEFAULT_EXAMPLE.thing)
-  const clean = defiExample({ where, thing })
+  const [picked, setPicked] = useState<DefiCaseId>(current ?? suggested.id)
+  const chosen = DEFI_CASES[picked]
 
   return (
     <section className="on-light mt-5 border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-      <h2 className="font-display text-[11px] leading-[1.8]">{current ? 'TON EXEMPLE, RÉÉCRIT' : 'SUR QUEL EXEMPLE TU JOUES ?'}</h2>
+      <h2 className="font-display text-[11px] leading-[1.8]">{current ? 'CHANGER DE CAS' : 'SUR QUOI TU JOUES ?'}</h2>
       <p className="mt-1.5 text-[13px] leading-[1.45] text-ink-soft">
-        Où ça se passe, et ce qui ne peut exister qu’une fois.{current ? ' Les jours faits ne bougent pas.' : ''}
+        Chaque partie de vie a sa semaine : sept scènes écrites pour elle, pas pour une autre.
+        {current ? ' Changer de cas remet les sept jours à zéro.' : ''}
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {DEFI_EXAMPLES.map((it) => {
-          const picked = it.where === where && it.thing === thing
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {LIFE_DOMAINS.map((domain) => {
+          const item = DEFI_CASES[domain.id]
+          const on = picked === domain.id
           return (
             <button
-              key={it.where}
+              key={domain.id}
               type="button"
-              onClick={() => {
-                setWhere(it.where)
-                setThing(it.thing)
-              }}
+              aria-pressed={on}
+              onClick={() => setPicked(domain.id)}
               className={[
-                'border-2 px-2 py-1 text-[11.5px] font-semibold shadow-[2px_2px_0_rgb(16_32_31/0.14)]',
-                picked ? 'border-[#10201f] bg-[#ffd166]' : 'border-[#10201f]/25 bg-white hover:bg-[#fff8e6]',
+                'border-2 p-2.5 text-left shadow-[2px_2px_0_rgb(16_32_31/0.14)]',
+                on ? 'border-[#10201f] bg-[#fff8e6]' : 'border-[#10201f]/25 bg-white hover:bg-[#fff8e6]',
               ].join(' ')}
             >
-              {it.where}
+              <span className="flex items-center gap-2">
+                <span className="size-2.5 shrink-0 border-2 border-[#10201f]" style={{ background: domain.color }} aria-hidden />
+                <span className="font-display text-[9px] tracking-[0.1em] uppercase">{domain.name}</span>
+                {domain.id === suggested.id && !current && (
+                  <span className="ml-auto border-2 border-[#10201f]/25 px-1 text-[10px] font-semibold">ta quête</span>
+                )}
+              </span>
+              <span className="mt-1 block text-[14px] leading-[1.3] font-semibold">{item.title}</span>
+              <span className="mt-0.5 block text-[12px] leading-[1.4] text-ink-soft">{item.hook}</span>
             </button>
           )
         })}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="font-display text-[9px] tracking-[0.1em] text-ink-soft uppercase">Où ça se passe</span>
-          <input
-            value={where}
-            onChange={(e) => setWhere(e.target.value)}
-            maxLength={60}
-            placeholder="le club de grimpe"
-            className="mt-1 h-10 w-full border-2 border-[#10201f] bg-white px-2.5 text-[14px]"
-          />
-        </label>
-        <label className="block">
-          <span className="font-display text-[9px] tracking-[0.1em] text-ink-soft uppercase">Ce qui ne peut exister qu’une fois</span>
-          <input
-            value={thing}
-            onChange={(e) => setThing(e.target.value)}
-            maxLength={80}
-            placeholder="la dernière place du cours de 18 h"
-            className="mt-1 h-10 w-full border-2 border-[#10201f] bg-white px-2.5 text-[14px]"
-          />
-        </label>
-      </div>
-
-      <p className="mt-2 text-[12px] leading-[1.45] text-ink-soft">
-        Écris-le comme dans une phrase : « deux personnes ont obtenu <span className="font-semibold text-ink">{thing || '…'}</span> en même
-        temps ».
-      </p>
-
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button onClick={() => clean && onSubmit(clean)} disabled={!clean}>
-          {current ? 'Garder cet exemple' : 'Commencer le jour 1'} <ArrowRight aria-hidden />
+        <Button onClick={() => onSubmit(chosen.id)}>
+          {current ? 'Recommencer sur ce cas' : 'Commencer le jour 1'} <ArrowRight aria-hidden />
         </Button>
         {onCancel && (
           <button
@@ -263,14 +256,14 @@ function WeekStrip({ run, next, days }: { run: DefiRun | null; next: number; day
 function Mission({
   day,
   days,
-  example,
+  scene,
   run,
   onSolve,
   onNext,
 }: {
   day: DefiDay
   days: DefiDay[]
-  example: DefiExample
+  scene: DefiCase
   run: DefiRun | null
   onSolve: (choiceId: string, answer?: string | null) => void
   onNext: () => void
@@ -312,7 +305,7 @@ function Mission({
         </h2>
       </div>
 
-      <SceneCard where={example.where} thing={example.thing} day={day.day} />
+      <SceneCard where={scene.where} focus={scene.focus} day={day.day} />
       <p className="mt-2 border-2 border-[#10201f] bg-[#fff8e6] px-3.5 py-3 text-[14.5px] leading-[1.45] font-semibold">{card.scene}</p>
       {!proof && <FormatLadder step={step} onSelect={(index) => { setPicked(null); setStep(index) }} />}
 

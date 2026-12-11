@@ -120,6 +120,17 @@ export function reviewGoal(quest: Quest, goalId: string, verdict: ReviewVerdict,
   return { ...quest, reviews: { ...quest.reviews, [goalId]: { date, verdict } } }
 }
 
+/** The first ritual planned today and not yet ticked, with the quest it belongs to. */
+export function ritualStillDue(quest: Quest, today: ISODate): { goal: Goal; title: string } | null {
+  for (const goal of quest.goals) {
+    if (!isOpenGoal(goal) || !goal.ritual) continue
+    if (!ritualPlanned(goal.ritual, today)) continue
+    if (goal.ritual.days.includes(today)) continue
+    return { goal, title: goal.ritual.title }
+  }
+  return null
+}
+
 export function makeStep(title: string): GoalStep {
   return { id: uid(), title: title.trim(), doneAt: null }
 }

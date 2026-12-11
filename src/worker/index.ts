@@ -409,13 +409,16 @@ async function runDueReminders(env: Env, now: Date) {
     // 3. The daily nudge: today's own session if the app sent one, otherwise the
     // streak sentence it wrote, otherwise something neutral. Never on a day
     // already studied.
+    // The sentence the app wrote, when it is from today or yesterday: it names
+    // the session or the ritual of the day.
+    const yesterday = new Date(local.getTime() - DAY).toISOString().slice(0, 10)
+    const fresh = row.daily_body_on === date || row.daily_body_on === yesterday ? row.daily_body : null
+
     if (row.daily_hour !== null && hour >= row.daily_hour && row.daily_sent_on !== date && row.studied_on !== date) {
-      const yesterday = new Date(local.getTime() - DAY).toISOString().slice(0, 10)
-      const fresh = row.daily_body_on === date || row.daily_body_on === yesterday
       await send(
         {
           title: 'Ta prochaine séance t’attend',
-          body: (fresh ? row.daily_body : null) ?? 'Quelques minutes aujourd’hui et la série repart.',
+          body: fresh ?? 'Quelques minutes aujourd’hui et la série repart.',
           url: fromPush(row.url),
           tag: 'serie-quotidienne',
           vibrate: [120],
@@ -435,7 +438,7 @@ async function runDueReminders(env: Env, now: Date) {
       await send(
         {
           title: 'Il reste un peu de temps ce soir',
-          body: 'Dix minutes, et la journée compte. Le plan est encore là.',
+          body: fresh ?? 'Dix minutes, et la journée compte. Le plan est encore là.',
           url: fromPush('/planning'),
           tag: 'rattrapage',
           vibrate: [120],
