@@ -282,7 +282,7 @@ export function SettingsDialog({
               <div className="min-w-0 flex-1">
                 <p className="text-[13.5px] font-semibold text-ink">Le son de l’app</p>
                 <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
-                  Un petit son quand un bloc se termine, quand une carte est validée et quand le coffre s’ouvre. Rien ne sonne si l’onglet est en veille.
+                  Des sons courts de jeu 8 bits : un bloc, une carte, une bonne ou une mauvaise piste, le coffre, un premier pas et le défi. Rien ne sonne si l’onglet est en veille.
                 </p>
               </div>
               <Switch on={draft.sounds} label="Sons de l’app" onToggle={() => setDraft((d) => ({ ...d, sounds: !d.sounds }))} />

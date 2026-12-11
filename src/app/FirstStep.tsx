@@ -6,6 +6,7 @@ import { Dialog } from '../components/Dialog'
 import { longDayLabel, type ISODate } from '../lib/dates'
 import { isOpenGoal, type Quest } from '../lib/quest'
 import { Link, navigate } from '../lib/router'
+import { playSound } from '../lib/sound'
 
 // The first victory, before any card is written. Ninety seconds, one real
 // gesture, no quiz: what the objectifs screen asks for is a win, not a setup.
@@ -81,6 +82,7 @@ export function FirstStepPanel({
   // yesterday's entries keeps yesterday's act on the map.
   const complete = () => {
     onSaveQuest({ ...quest, firstSteps: [...quest.firstSteps.filter((it) => it.date !== today), { date: today, text }] })
+    playSound('quest')
     setFinished(true)
   }
   const review = () => {

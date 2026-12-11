@@ -33,6 +33,7 @@ import {
   type Quest,
 } from '../lib/quest'
 import { Link, navigate } from '../lib/router'
+import { playSound } from '../lib/sound'
 import { inkFor } from '../lib/subjects'
 import { deriveWorld, type Notion, type NotionState, type World, type Zone } from '../lib/world'
 import { PageShell } from './PageShell'
@@ -94,6 +95,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 
   const answerCard = (known: boolean) => {
     if (stage.kind !== 'quiz') return
+    playSound(known ? 'right' : 'wrong')
     const picks = [...stage.picks, known]
     if (stage.index + 1 < stage.cards.length) {
       setStage({ ...stage, index: stage.index + 1, revealed: false, picks })

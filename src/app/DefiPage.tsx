@@ -24,6 +24,7 @@ import {
 } from '../lib/defi'
 import { DEFAULT_DOMAIN_ID, LIFE_DOMAINS, isOpenGoal, type Quest } from '../lib/quest'
 import { Link } from '../lib/router'
+import { playSound } from '../lib/sound'
 import { SceneCard } from './DefiScene'
 import { PageShell } from './PageShell'
 
@@ -52,6 +53,11 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
   const day = plan.days.find((it) => it.day === Math.min(ahead ?? next, DEFI_DAYS))!
 
   const save = (result: DefiRun) => onSaveQuest({ ...quest, defi: result })
+  // Starting a week opens it with a rise; changing the case keeps it quiet.
+  const openWeek = (caseId: DefiCaseId) => {
+    save(startDefi(caseId, today))
+    playSound('start')
+  }
 
   return (
     <PageShell>
@@ -91,7 +97,7 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
         <CasePicker
           suggested={activeCase}
           onSubmit={(picked) => {
-            save(startDefi(picked, today))
+            openWeek(picked)
           }}
         />
       ) : changing ? (
@@ -100,7 +106,7 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
           current={run.caseId}
           onCancel={() => setChanging(false)}
           onSubmit={(picked) => {
-            save(startDefi(picked, today))
+            openWeek(picked)
             setChanging(false)
           }}
         />
@@ -119,12 +125,16 @@ export function DefiPage({ quest, today, onSaveQuest }: { quest: Quest; today: s
                 scene={plan.case}
                 run={run}
                 onSolve={(choiceId, answer) => {
+                  playSound(choiceId === 'proof' ? 'quest' : 'right')
                   save(solveDefiDay(run, day.day, { date: today, choiceId, answer }))
                   // Stay on the scene that was just solved: its consequence and
                   // the next scene are the reward, not an instant jump.
                   setAhead(day.day)
                 }}
-                onNext={() => setAhead(null)}
+                onNext={() => {
+                  playSound('step')
+                  setAhead(null)
+                }}
               />
               <aside className="grid gap-5">
                 <GainedList run={run} days={plan.days} />
@@ -178,7 +188,10 @@ function CasePicker({
               key={domain.id}
               type="button"
               aria-pressed={on}
-              onClick={() => setPicked(domain.id)}
+              onClick={() => {
+                playSound('click')
+                setPicked(domain.id)
+              }}
               className={[
                 'border-2 p-2.5 text-left shadow-[2px_2px_0_rgb(16_32_31/0.14)]',
                 on ? 'border-[#10201f] bg-[#fff8e6]' : 'border-[#10201f]/25 bg-white hover:bg-[#fff8e6]',
@@ -286,6 +299,7 @@ function Mission({
 
   const choose = (it: DefiChoice) => {
     setPicked(it.id)
+    if (!it.ok) playSound('wrong')
     if (it.ok) onSolve(it.id)
   }
 
