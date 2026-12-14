@@ -2,6 +2,7 @@ import { useEffect, useReducer } from 'react'
 
 import {
   defaultSettings,
+  legacySubjectIds,
   seedForNewUsers,
   seedItems,
   seedLog,
@@ -231,21 +232,57 @@ function parse(raw: string): Partial<State> | null {
   }
 }
 
+const LEGACY_SUBJECTS = new Set(legacySubjectIds)
+const DOMAIN_IDS = new Set(seedSubjects.map((s) => s.id))
+/** The life area a card lands in when nothing tells us more. */
+const FALLBACK_DOMAIN = 'esprit'
+
+/**
+ * Old saves carried a school subject list, one label per course. The planner is
+ * now cut by life domain: the old list is dropped, and each card or log entry
+ * takes the domain of the quest it serves, or the fallback one. Titles stay.
+ */
+function migrateSubjects(
+  subjects: Subject[],
+  items: Item[],
+  log: LogEntry[],
+  goals: ReadonlyArray<{ id: string; domainId: string }>,
+): { subjects: Subject[]; items: Item[]; log: LogEntry[] } {
+  const isLegacy = subjects.length === legacySubjectIds.length && subjects.every((s) => LEGACY_SUBJECTS.has(s.id))
+  if (!isLegacy) return { subjects, items, log }
+  const domainOfGoal = new Map(goals.map((goal) => [goal.id, goal.domainId]))
+  const keep = (value: string) => (DOMAIN_IDS.has(value) ? value : FALLBACK_DOMAIN)
+  const itemDomain = new Map<string, string>()
+  const nextItems = items.map((item) => {
+    const domain = keep(item.goalId ? (domainOfGoal.get(item.goalId) ?? FALLBACK_DOMAIN) : item.subject)
+    itemDomain.set(item.id, domain)
+    return LEGACY_SUBJECTS.has(item.subject) ? { ...item, subject: domain } : item
+  })
+  const nextLog = log.map((entry) => {
+    const domain = entry.itemId ? (itemDomain.get(entry.itemId) ?? FALLBACK_DOMAIN) : keep(entry.subject)
+    return LEGACY_SUBJECTS.has(entry.subject) ? { ...entry, subject: domain } : entry
+  })
+  return { subjects: seedSubjects, items: nextItems, log: nextLog }
+}
+
 /** Fills a partial save (or an imported file) with defaults; null if it has no planner in it. */
 export function normalizeState(parsed: Partial<State> | null | undefined): State | null {
   if (!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.subjects)) return null
   const items = parsed.items.filter((i) => !!i && typeof i.id === 'string' && typeof i.date === 'string' && typeof i.title === 'string')
   const subjects = parsed.subjects.filter((s) => !!s && typeof s.id === 'string' && typeof s.name === 'string')
+  const log = Array.isArray(parsed.log) ? parsed.log : []
+  const quest = normalizeQuest(parsed.quest)
+  const migrated = migrateSubjects(subjects, items, log, quest.goals)
   return {
-    items,
-    subjects,
-    log: Array.isArray(parsed.log) ? parsed.log : [],
+    items: migrated.items,
+    subjects: migrated.subjects,
+    log: migrated.log,
     settings: { ...defaultSettings, ...parsed.settings },
     bonusXp: typeof parsed.bonusXp === 'number' ? parsed.bonusXp : 0,
     warmUp: parsed.warmUp ?? emptyWarmUp,
     chest: parsed.chest ?? null,
     shields: parsed.shields ?? noShields,
-    quest: normalizeQuest(parsed.quest),
+    quest,
   }
 }
 

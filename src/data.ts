@@ -26,17 +26,17 @@ import {
 } from 'lucide-react'
 
 import { addDays, type ISODate } from './lib/dates'
-import { goalNotionId, type Card, type Goal, type Quest } from './lib/quest'
+import { DEFAULT_HOME_BLOCKS, goalNotionId, type Card, type Goal, type Quest } from './lib/quest'
 
 // Every string, subject, option and seed card in the app lives here. Start editing here.
 
 export const copy = {
   brand: 'Study Quest',
   headline: 'Study Quest',
-  subcopy: 'Le planning de séances, quand une échéance l’exige : répartis le travail, lance le minuteur, coche ce qui est fait.',
+  subcopy: 'Un projet à tenir, une date qui approche : répartis les séances, lance le minuteur, coche ce qui est fait.',
   cta: 'Planifier une séance',
-  planTitle: 'Planifier un contrôle',
-  planIntro: 'Choisis la matière et la date du contrôle. On répartit les séances de révision sur les jours qui précèdent.',
+  planTitle: 'Préparer une échéance',
+  planIntro: 'Choisis le domaine et la date de l’échéance. L’app répartit les séances sur les jours qui précèdent.',
   planConfirm: 'Ajouter au planning',
   addSession: 'Ajouter une séance',
   resetDemo: 'Revenir au monde d’exemple',
@@ -44,11 +44,11 @@ export const copy = {
   onboardingTitle: 'Ton monde attend son premier objectif',
   onboardingBody: 'Un corps, un esprit, un lien : écris ce que tu veux devenir, et l’app en fait une quête — des cartes à écrire, une épreuve à passer, un personnage qui change. Le planning de séances reste là, en soutien, quand une échéance l’exige.',
   statsTitle: 'Progression',
-  statsIntro: 'Où en sont tes révisions.',
+  statsIntro: 'Ce que tu as vraiment fait, domaine par domaine.',
   questsTitle: 'Journal de jeu',
   questsIntro: 'Tes défis du jour, tes boss et tes badges. Les quêtes, elles, vivent dans tes objectifs.',
-  subjectsTitle: 'Matières du planning',
-  subjectsIntro: 'Elles colorent les séances et l’historique. Les objectifs, eux, vivent dans le monde : ici, tu ne règles que les étiquettes du planning.',
+  subjectsTitle: 'Domaines du planning',
+  subjectsIntro: 'Le planning se range par domaine de vie, comme le plateau. Tu peux en ajouter, les renommer ou changer leur couleur. Les objectifs, eux, vivent dans le monde.',
   styleguideTitle: 'Guide de style',
 }
 
@@ -112,19 +112,24 @@ export type Subject = {
   icon: IconKey
 }
 
+/**
+ * The planner is cut by the same five life domains as the map. A session says
+ * what you actually do (a run, a call, a rehearsal); the domain says where it
+ * belongs, so no school subject is imposed on anybody.
+ */
 export const seedSubjects: Subject[] = [
-  { id: 'chemistry', name: 'Chimie', color: '#7c3aed', icon: 'flask' },
-  { id: 'maths', name: 'Maths', color: '#f97316', icon: 'calculator' },
-  { id: 'english', name: 'Anglais', color: '#0a0a0a', icon: 'book' },
-  { id: 'history', name: 'Histoire', color: '#fbbf24', icon: 'hourglass' },
-  { id: 'biology', name: 'Biologie', color: '#16a34a', icon: 'leaf' },
-  { id: 'physics', name: 'Physique', color: '#2563eb', icon: 'atom' },
-  { id: 'languages', name: 'Langues', color: '#e11d74', icon: 'languages' },
-  { id: 'geography', name: 'Géographie', color: '#0891b2', icon: 'globe' },
+  { id: 'corps', name: 'Corps', color: '#f97316', icon: 'dumbbell' },
+  { id: 'esprit', name: 'Esprit', color: '#2563eb', icon: 'brain' },
+  { id: 'liens', name: 'Liens', color: '#e11d74', icon: 'globe' },
+  { id: 'metier', name: 'Métier', color: '#0891b2', icon: 'landmark' },
+  { id: 'creation', name: 'Création', color: '#7c3aed', icon: 'palette' },
 ]
 
+/** The school subject list shipped by earlier versions, replaced on sight. */
+export const legacySubjectIds = ['chemistry', 'maths', 'english', 'history', 'biology', 'physics', 'languages', 'geography']
+
 /** Shown when a card points at a subject that has since been deleted. */
-export const missingSubject: Subject = { id: '?', name: 'Sans matière', color: '#94a3a2', icon: 'book' }
+export const missingSubject: Subject = { id: '?', name: 'Sans domaine', color: '#94a3a2', icon: 'book' }
 
 export type Item = {
   id: string
@@ -206,9 +211,9 @@ export const readinessWindowDays = 21
 
 /** Study techniques the planner cycles through, first session to last. */
 export const techniques = {
-  first: ['résumé', 'relecture des notes'],
-  middle: ['fiches', 'exercices', 'mots-clés', 'carte mentale'],
-  last: ['annale', 'révision finale'],
+  first: ['repérage', 'premier jet'],
+  middle: ['répétition', 'points faibles', 'essai court'],
+  last: ['mise en situation', 'répétition complète'],
 }
 
 export const durationOptions = [15, 20, 30, 45, 60, 90]
@@ -227,12 +232,12 @@ const SEED_LIENS = 'seed-goal-liens'
 export function seedItems(today: ISODate): Item[] {
   const d = (n: number) => addDays(today, n)
   const rows: Array<Omit<Item, 'order'>> = [
-    { id: 'seed-1', kind: 'session', subject: 'languages', goalId: SEED_ESPRIT, title: 'Cartes d’espagnol', subtitle: 'Salutations et présentations', minutes: 20, date: d(-2), done: true },
-    { id: 'seed-2', kind: 'session', subject: 'biology', goalId: SEED_CORPS, title: 'Footing au parc', subtitle: '15 minutes sans pause', minutes: 25, date: d(-1), done: true },
-    { id: 'seed-3', kind: 'session', subject: 'languages', goalId: SEED_ESPRIT, title: 'Conversation avec Léa', minutes: 20, date: d(1) },
-    { id: 'seed-4', kind: 'session', subject: 'biology', goalId: SEED_CORPS, title: 'Footing au parc', subtitle: '20 minutes, sans chrono', minutes: 30, date: d(2) },
-    { id: 'seed-5', kind: 'session', subject: 'maths', title: 'Annale de maths', subtitle: 'Sujet 2023, chrono', minutes: 45, date: d(4) },
-    { id: 'seed-6', kind: 'test', subject: 'maths', title: 'Contrôle de maths', minutes: 0, date: d(6), target: 180 },
+    { id: 'seed-1', kind: 'session', subject: 'esprit', goalId: SEED_ESPRIT, title: 'Cartes d’espagnol', subtitle: 'Salutations et présentations', minutes: 20, date: d(-2), done: true },
+    { id: 'seed-2', kind: 'session', subject: 'corps', goalId: SEED_CORPS, title: 'Footing au parc', subtitle: '15 minutes sans pause', minutes: 25, date: d(-1), done: true },
+    { id: 'seed-3', kind: 'session', subject: 'esprit', goalId: SEED_ESPRIT, title: 'Conversation avec Léa', minutes: 20, date: d(1) },
+    { id: 'seed-4', kind: 'session', subject: 'corps', goalId: SEED_CORPS, title: 'Footing au parc', subtitle: '20 minutes, sans chrono', minutes: 30, date: d(2) },
+    { id: 'seed-5', kind: 'session', subject: 'metier', title: 'Parler 5 minutes sans notes', subtitle: 'Seul, chrono', minutes: 45, date: d(4) },
+    { id: 'seed-6', kind: 'test', subject: 'metier', title: 'Échéance : parler 10 minutes', minutes: 0, date: d(6), target: 180 },
   ]
   const perDay = new Map<string, number>()
   return rows.map((r) => {
@@ -250,11 +255,11 @@ export function seedItems(today: ISODate): Item[] {
 export function seedLog(today: ISODate): LogEntry[] {
   const d = (n: number) => addDays(today, n)
   return [
-    { id: 'seed-log-1', date: d(-2), subject: 'languages', minutes: 20, itemId: 'seed-1', source: 'done' },
-    { id: 'seed-log-2', date: d(-1), subject: 'biology', minutes: 25, itemId: 'seed-2', source: 'done' },
-    { id: 'seed-log-3', date: d(-3), subject: 'maths', minutes: 40, source: 'focus' },
-    { id: 'seed-log-4', date: d(-5), subject: 'english', minutes: 30, source: 'focus' },
-    { id: 'seed-log-5', date: d(-7), subject: 'chemistry', minutes: 25, source: 'focus' },
+    { id: 'seed-log-1', date: d(-2), subject: 'esprit', minutes: 20, itemId: 'seed-1', source: 'done' },
+    { id: 'seed-log-2', date: d(-1), subject: 'corps', minutes: 25, itemId: 'seed-2', source: 'done' },
+    { id: 'seed-log-3', date: d(-3), subject: 'metier', minutes: 40, source: 'focus' },
+    { id: 'seed-log-4', date: d(-5), subject: 'esprit', minutes: 30, source: 'focus' },
+    { id: 'seed-log-5', date: d(-7), subject: 'creation', minutes: 25, source: 'focus' },
   ]
 }
 
@@ -272,6 +277,9 @@ export function seedQuest(today: ISODate): Quest {
       createdAt: d(-12),
       targetDate: d(28),
       nextAction: 'Sortir jeudi, 20 minutes, sans chrono',
+      situation: 'Après une journée assis·e',
+      nextStep: null,
+      attempts: [],
       steps: [
         { id: 'seed-step-1', title: 'Écrire un plan de quatre semaines', doneAt: d(-9) },
         { id: 'seed-step-2', title: 'Courir 15 minutes sans pause', doneAt: d(-1) },
@@ -289,6 +297,9 @@ export function seedQuest(today: ISODate): Quest {
       createdAt: d(-20),
       targetDate: d(45),
       nextAction: 'Écrire trois cartes sur les salutations',
+      situation: 'Quand je dois expliquer ce que j’ai appris',
+      nextStep: null,
+      attempts: [],
       steps: [
         { id: 'seed-step-4', title: 'Choisir 300 mots utiles', doneAt: d(-14) },
         { id: 'seed-step-5', title: 'Tenir cinq minutes avec un ami', doneAt: null },
@@ -305,6 +316,9 @@ export function seedQuest(today: ISODate): Quest {
       createdAt: d(-6),
       targetDate: d(56),
       nextAction: 'Noter un rappel pour dimanche',
+      situation: 'En famille, quand la conversation retombe',
+      nextStep: null,
+      attempts: [],
       steps: [{ id: 'seed-step-6', title: 'Un premier appel, sans excuse', doneAt: d(-6) }],
       ritual: null,
       status: 'active',
@@ -363,5 +377,6 @@ export function seedQuest(today: ISODate): Quest {
     },
     aspirations: ['Apprendre sans me presser.', 'Être quelqu’un qui ose parler.', 'Garder du temps pour ceux que j’aime.'],
     emblem: 'star',
+    blocks: DEFAULT_HOME_BLOCKS,
   }
 }

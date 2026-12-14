@@ -55,13 +55,13 @@ export function SubjectsPage({
         actions={
           <Button variant="pill" size="md" onClick={onAdd} className="px-5">
             <Plus />
-            Ajouter une matière
+            Ajouter un domaine
           </Button>
         }
       />
       {list.length === 0 ? (
         <div className="rounded-column bg-column shadow-[inset_0_0_0_1px_var(--color-column-edge)]">
-          <EmptyState tone="dark" icon={<Shapes />} title="Aucune matière dans le planning" body="Ajoute les matières de tes séances. Chacune reçoit une couleur et une icône pour ses cartes." actions={<Button variant="pill" onClick={onAdd}>Ajouter ta première matière</Button>} />
+          <EmptyState tone="dark" icon={<Shapes />} title="Aucun domaine dans le planning" body="Ajoute les domaines de tes séances. Chacun reçoit une couleur et une icône pour ses cartes." actions={<Button variant="pill" onClick={onAdd}>Ajouter ton premier domaine</Button>} />
         </div>
       ) : (
         <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -85,9 +85,9 @@ export function SubjectsPage({
                   </h2>
                   <p className="mt-0.5 text-[13.5px] leading-5 text-ink-soft">
                     {r.upcoming ? `${r.upcoming} à venir · ${formatDuration(r.minutes)}` : 'Rien de prévu'}
-                    {r.tests ? ` · ${r.tests} ${r.tests === 1 ? 'contrôle' : 'contrôles'}` : ''}
+                    {r.tests ? ` · ${r.tests} échéance${r.tests === 1 ? '' : 's'}` : ''}
                   </p>
-                  <p className="mt-0.5 text-[13.5px] leading-5 text-ink-soft">{r.studied ? `${formatDuration(r.studied)} révisées` : 'Aucune révision enregistrée'}</p>
+                  <p className="mt-0.5 text-[13.5px] leading-5 text-ink-soft">{r.studied ? `${formatDuration(r.studied)} travaillées` : 'Aucune séance enregistrée'}</p>
                 </div>
                 <IconButton label={`Modifier ${s.name}`} onClick={() => onEdit(s)} className="relative z-[1] -mt-1 -mr-1.5">
                   <Pencil className="size-4!" />
@@ -102,7 +102,7 @@ export function SubjectsPage({
               className="flex h-full min-h-[92px] w-full items-center justify-center gap-2 rounded-column border border-dashed border-white/40 text-[14.5px] font-medium text-white/90 transition-colors hover:border-white/70 hover:bg-white/8 hover:text-white"
             >
               <Plus size={17} aria-hidden />
-              Nouvelle matière
+              Nouveau domaine
             </button>
           </li>
         </ul>

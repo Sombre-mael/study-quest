@@ -66,7 +66,7 @@ export function Onboarding({ onPlan, onSample }: { onPlan: () => void; onSample:
           <div className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 sm:mt-4 sm:justify-start">
             <Button variant="linkDark" size="sm" onClick={onPlan}>
               <CalendarPlus />
-              Planifier un contrôle
+              Préparer une échéance
             </Button>
           </div>
         </div>

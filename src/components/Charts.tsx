@@ -100,7 +100,7 @@ export function DayBars({ data, limit, format, label }: { data: DayDatum[]; limi
               style={{ minHeight: d.value ? 3 : 0 }}
             />
             <Tip show={hover === d.date} className="bottom-[calc(100%+4px)] left-1/2 -translate-x-1/2">
-              {d.label} · {d.value ? format(d.value) : 'aucune révision'}
+              {d.label} · {d.value ? format(d.value) : 'aucune séance'}
             </Tip>
           </div>
         ))}

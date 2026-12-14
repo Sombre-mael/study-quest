@@ -12,6 +12,7 @@ import { addDays, dayLabel, diffDays, type ISODate } from '../lib/dates'
 import { formatDuration } from '../lib/format'
 import { dayLoad } from '../lib/insights'
 import { buildPlan, type Plan } from '../lib/plan'
+import { isOpenGoal, type Quest } from '../lib/quest'
 import { useSubjects } from '../lib/subjects'
 
 export function PlanDialog({
@@ -23,10 +24,13 @@ export function PlanDialog({
   onReset,
   items,
   settings,
+  quest,
 }: {
   /** Current cards, to warn when the plan overfills a day. */
   items: Item[]
   settings: Settings
+  /** Open quests, so an échéance can serve one objective. */
+  quest: Quest
   open: boolean
   onClose: () => void
   today: ISODate
@@ -42,11 +46,15 @@ export function PlanDialog({
   const [date, setDate] = useState(addDays(today, 5))
   const [total, setTotal] = useState(180)
   const [length, setLength] = useState(45)
+  const [goalId, setGoalId] = useState('')
+  const goals = quest.goals.filter(isOpenGoal)
 
   useEffect(() => {
     if (!open) return
-    setSubject(existing?.subject ?? (list.some((x) => x.id === 'chemistry') ? 'chemistry' : fallback))
+    setSubject(existing?.subject ?? fallback)
     setTitle(existing?.title ?? '')
+    // Re-planning keeps the quest the earlier sessions already served.
+    setGoalId(existing?.goalId ?? items.find((it) => it.testId === existing?.id && it.goalId)?.goalId ?? '')
     setDate(existing && existing.date > today ? existing.date : addDays(today, 5))
     // Only when the dialog opens; edits to the subject list mid-dialog keep the choice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -54,9 +62,16 @@ export function PlanDialog({
 
   const name = get(subject).name
   const plan = useMemo(
-    () => buildPlan({ subject, subjectName: name, title, testDate: date, totalMinutes: total, sessionMinutes: length, today }),
-    [subject, name, title, date, total, length, today],
+    () => buildPlan({ subject, subjectName: name, title, testDate: date, totalMinutes: total, sessionMinutes: length, today, goalId: goalId || undefined }),
+    [subject, name, title, date, total, length, today, goalId],
   )
+  const servedGoal = goals.find((goal) => goal.id === goalId)
+  // A quest carries its own domain: picking one moves the échéance with it.
+  const pickGoal = (id: string) => {
+    setGoalId(id)
+    const goal = goals.find((it) => it.id === id)
+    if (goal && list.some((s) => s.id === goal.domainId)) setSubject(goal.domainId)
+  }
   const overDays = useMemo(() => {
     if (!settings.dailyLimit) return 0
     return plan.days.filter((d) => {
@@ -112,19 +127,35 @@ export function PlanDialog({
           confirm()
         }}
       >
-        <FieldGroup label="Matière">
+        <FieldGroup label="Domaine de vie" hint="où cette échéance compte">
           <SubjectPicker value={subject} onChange={setSubject} />
         </FieldGroup>
-        <div className="grid gap-3 sm:grid-cols-[1fr_170px]">
-          <Field label="Nom du contrôle">
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Contrôle de ${name}`} />
+        {goals.length > 0 && (
+          <Field label="Quête servie par cette échéance" hint="facultatif">
+            <select
+              value={goalId}
+              onChange={(e) => pickGoal(e.target.value)}
+              className="h-11 w-full rounded-[2px] border-2 border-[#10201f] bg-white px-2 text-[14px] text-ink"
+            >
+              <option value="">Aucune — les séances vont au terrain</option>
+              {goals.map((goal) => (
+                <option key={goal.id} value={goal.id}>
+                  {goal.title}
+                </option>
+              ))}
+            </select>
           </Field>
-          <Field label="Date du contrôle">
+        )}
+        <div className="grid gap-3 sm:grid-cols-[1fr_170px]">
+          <Field label="Nom de l’échéance">
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Parler 10 minutes sans notes" />
+          </Field>
+          <Field label="Date de l’échéance">
             <Input type="date" value={date} min={addDays(today, 1)} onChange={(e) => e.target.value && setDate(e.target.value)} required />
           </Field>
         </div>
-        <FieldGroup label="Temps de révision total" hint={formatDuration(total)}>
-          <Segmented name="Temps de révision total" value={total} options={totalOptions} onChange={setTotal} format={(v) => `${v / 60}h`} />
+        <FieldGroup label="Temps pour préparer" hint={formatDuration(total)}>
+          <Segmented name="Temps pour préparer" value={total} options={totalOptions} onChange={setTotal} format={(v) => `${v / 60}h`} />
         </FieldGroup>
         <FieldGroup label="Durée d’une séance">
           <Segmented name="Durée d’une séance" value={length} options={durationOptions} onChange={setLength} format={(v) => (v < 60 ? `${v} min` : formatDuration(v))} />
@@ -136,9 +167,14 @@ export function PlanDialog({
         <p className="flex items-center gap-2 px-1 pb-2 text-[13px] font-medium text-ink-soft">
           <CalendarDays size={15} />
           {tooSoon
-            ? 'Choisis une date de contrôle après aujourd’hui.'
-            : `${plan.sessions.length} séances sur ${plan.days.length} ${plan.days.length === 1 ? 'jour' : 'jours'}, puis le contrôle le ${dayLabel(date)}`}
+            ? 'Choisis une date après aujourd’hui.'
+            : `${plan.sessions.length} séances sur ${plan.days.length} ${plan.days.length === 1 ? 'jour' : 'jours'}, puis l’échéance le ${dayLabel(date)}`}
         </p>
+        {servedGoal && (
+          <p className="mb-2 px-1 text-[12.5px] leading-[1.4] text-teal-900">
+            Chaque séance compte sur « {servedGoal.title} » : son acte arrive sur cet objectif, pas sur le terrain.
+          </p>
+        )}
         {!tooSoon && overDays > 0 && (
           <p className="mb-2 flex items-start gap-2 rounded-[2px] bg-flag px-2.5 py-2 text-[13px] leading-[1.4] text-flag-ink">
             <AlertTriangle size={15} className="mt-px shrink-0" aria-hidden />

@@ -48,8 +48,8 @@ export function SubjectDialog({
 
   const trimmed = name.trim()
   const clash = list.find((s) => s.name.toLowerCase() === trimmed.toLowerCase() && s.id !== editing?.id)
-  const error = !trimmed ? 'Donne un nom à la matière.' : clash ? `Tu as déjà ${clash.name}.` : undefined
-  const preview: Subject = { id: editing?.id ?? 'preview', name: trimmed || 'Nouvelle matière', color, icon }
+  const error = !trimmed ? 'Donne un nom au domaine.' : clash ? `Tu as déjà ${clash.name}.` : undefined
+  const preview: Subject = { id: editing?.id ?? 'preview', name: trimmed || 'Nouveau domaine', color, icon }
   const count = editing ? (usage.get(editing.id) ?? 0) : 0
 
   const save = () => {
@@ -64,8 +64,8 @@ export function SubjectDialog({
     <Dialog
       open={!!draft}
       onClose={onClose}
-      title={editing ? `Modifier ${editing.name}` : 'Nouvelle matière'}
-      description="Sa couleur et son icône apparaissent sur toutes les cartes de cette matière."
+      title={editing ? `Modifier ${editing.name}` : 'Nouveau domaine'}
+      description="Sa couleur et son icône apparaissent sur toutes les cartes de ce domaine."
       width={540}
       footer={
         <AnimatePresence mode="wait" initial={false}>
@@ -79,7 +79,7 @@ export function SubjectDialog({
               </Button>
               <Button variant="danger" onClick={() => onDelete(editing)} data-autofocus>
                 <Trash2 />
-                Supprimer la matière
+                Supprimer le domaine
               </Button>
             </motion.div>
           ) : (
@@ -93,7 +93,7 @@ export function SubjectDialog({
               <Button variant="ghost" onClick={onClose} className={editing ? undefined : 'ml-auto'}>
                 Annuler
               </Button>
-              <Button onClick={save}>{editing ? 'Enregistrer' : 'Ajouter la matière'}</Button>
+              <Button onClick={save}>{editing ? 'Enregistrer' : 'Ajouter le domaine'}</Button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -112,7 +112,7 @@ export function SubjectDialog({
             <motion.div key={color + icon} initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} className="inline-block">
               <SubjectChip subject={preview} />
             </motion.div>
-            <p className="mt-[10px] truncate text-[15.5px] leading-5 font-medium">Révision de {preview.name}</p>
+            <p className="mt-[10px] truncate text-[15.5px] leading-5 font-medium">{preview.name} · séance</p>
             <div className="mt-2">
               <DurationPill minutes={30} />
             </div>
@@ -120,7 +120,7 @@ export function SubjectDialog({
           <p className="text-[13px] leading-[1.45] text-ink-soft">Aperçu d’une carte</p>
         </div>
         <Field label="Nom" error={touched ? error : undefined}>
-          <Input data-autofocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setTouched(true)} placeholder="ex. Informatique" maxLength={32} />
+          <Input data-autofocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setTouched(true)} placeholder="ex. Création" maxLength={32} />
         </Field>
         <FieldGroup label="Couleur">
           <ColorPicker value={color} onChange={setColor} />

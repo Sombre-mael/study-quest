@@ -10,6 +10,8 @@ export type PlanInput = {
   totalMinutes: number
   sessionMinutes: number
   today: ISODate
+  /** The quest the sessions serve: their act lands on that goal. */
+  goalId?: string
 }
 
 export type Plan = { test: Item; sessions: Item[]; days: ISODate[] }
@@ -35,7 +37,7 @@ export function buildPlan(input: PlanInput): Plan {
     id: testId,
     kind: 'test',
     subject,
-    title: input.title.trim() || `Contrôle de ${name}`,
+    title: input.title.trim() || `Échéance · ${name}`,
     minutes: 0,
     date: testDate,
     order: 0,
@@ -53,6 +55,7 @@ export function buildPlan(input: PlanInput): Plan {
       id: uid(),
       kind: 'session',
       subject,
+      goalId: input.goalId,
       title: `${name} – ${technique(i, n)}`,
       subtitle: `Séance ${i + 1} sur ${n}`,
       minutes: sessionMinutes,

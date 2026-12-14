@@ -148,7 +148,7 @@ function radioKeys(e: KeyboardEvent<HTMLDivElement>) {
 export function SubjectPicker({ value, onChange }: { value: string; onChange: (s: string) => void }) {
   const { list } = useSubjects()
   return (
-    <div role="radiogroup" aria-label="Matière" onKeyDown={radioKeys} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+    <div role="radiogroup" aria-label="Domaine" onKeyDown={radioKeys} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
       {list.map((s) => {
         const active = s.id === value
         return (

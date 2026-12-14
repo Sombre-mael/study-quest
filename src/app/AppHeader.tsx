@@ -126,7 +126,7 @@ export function AppHeader({
           open={open}
           onClose={() => setOpen(false)}
           items={[
-            { label: 'Matières du planning…', icon: <Shapes />, onSelect: () => navigate('/subjects') },
+            { label: 'Domaines du planning…', icon: <Shapes />, onSelect: () => navigate('/subjects') },
             { label: 'Limite quotidienne et minuteur…', icon: <Settings2 />, onSelect: onSettings },
             { label: 'Compte et synchronisation…', icon: <Cloud />, onSelect: onAccount },
             { label: 'Revue de la semaine…', icon: <CalendarCheck />, onSelect: () => navigate('/revue') },

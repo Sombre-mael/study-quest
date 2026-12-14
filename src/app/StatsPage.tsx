@@ -85,7 +85,7 @@ export function StatsPage({
           value={`${s.days} ${s.days === 1 ? 'jour' : 'jours'}`}
           caption={s.days === 0 ? 'Révise aujourd’hui pour en lancer une' : s.studiedToday ? 'Journée d’aujourd’hui incluse' : 'Révise aujourd’hui pour la garder'}
         >
-          <div className="flex gap-[3px]" role="img" aria-label={`Révisions ${last14.filter((d) => studiedDays.has(d)).length} jours sur les 14 derniers`}>
+          <div className="flex gap-[3px]" role="img" aria-label={`Jours travaillés : ${last14.filter((d) => studiedDays.has(d)).length} sur les 14 derniers`}>
             {last14.map((d) => (
               <span key={d} title={dayLabel(d)} className={cx('h-2 flex-1 rounded-[2px]', studiedDays.has(d) ? 'bg-teal-700' : 'bg-[#e3eaea]', d === today && 'ring-2 ring-teal-700/25')} />
             ))}
@@ -93,26 +93,26 @@ export function StatsPage({
         </StatTile>
         <StatTile label="Séances faites" icon={<CalendarCheck />} delay={0.1} value={doneCount} caption={range === 'Tout' ? 'Cochées depuis le début' : 'Cochées sur la période'} />
         <StatTile
-          label="Prochain contrôle"
+          label="Prochaine échéance"
           icon={<Flag />}
           delay={0.15}
           value={next ? (diffDays(next.date, today) === 0 ? 'Aujourd’hui' : `${diffDays(next.date, today)} ${diffDays(next.date, today) === 1 ? 'jour' : 'jours'}`) : '—'}
-          caption={next ? `${next.title}, ${dayLabel(next.date)}` : 'Aucun contrôle planifié'}
+          caption={next ? `${next.title}, ${dayLabel(next.date)}` : 'Aucune échéance planifiée'}
         />
       </div>
 
       {/* `grid-cols-1` is minmax(0,1fr): the implicit column would grow to the
           longest test title and push the whole page sideways on a phone. */}
       <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-[1.15fr_1fr]">
-        <Panel title="Heures par matière" action={<span className="text-[13px] text-ink-soft tabular-nums">{formatDuration(total || 0)} au total</span>}>
+        <Panel title="Heures par domaine" action={<span className="text-[13px] text-ink-soft tabular-nums">{formatDuration(total || 0)} au total</span>}>
           {bars.length ? (
-            <BarChart data={bars} format={formatDuration} label={`Minutes révisées par matière, ${range.toLowerCase()}`} />
+            <BarChart data={bars} format={formatDuration} label={`Minutes travaillées par domaine, ${range.toLowerCase()}`} />
           ) : (
-            <EmptyState icon={<ChartColumn />} title="Aucune révision sur la période" body="Termine une séance de concentration ou coche une carte : elle apparaîtra ici." />
+            <EmptyState icon={<ChartColumn />} title="Aucune séance sur la période" body="Termine une séance de concentration ou coche une carte : elle apparaîtra ici." />
           )}
         </Panel>
 
-        <Panel title="Contrôles à venir" action={<Button variant="secondary" size="sm" onClick={onPlan}><Sparkles />Planifier un contrôle</Button>}>
+        <Panel title="Échéances à venir" action={<Button variant="secondary" size="sm" onClick={onPlan}><Sparkles />Préparer une échéance</Button>}>
           {tests.length ? (
             <ul className="divide-y divide-line">
               {tests.map((t, i) => {
@@ -152,7 +152,7 @@ export function StatsPage({
               })}
             </ul>
           ) : (
-            <EmptyState icon={<Flag />} title="Aucun contrôle à venir" body="Ajoute un contrôle : le planning répartit des séances avant la date." actions={<Button onClick={onPlan}>Planifier un contrôle</Button>} />
+            <EmptyState icon={<Flag />} title="Aucune échéance à venir" body="Ajoute une échéance : le planning répartit des séances avant la date." actions={<Button onClick={onPlan}>Préparer une échéance</Button>} />
           )}
         </Panel>
       </div>

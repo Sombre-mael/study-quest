@@ -23,7 +23,7 @@ export function ReadinessMeter({ value, variant = 'bar' }: { value: Readiness; v
               <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft" title={`Prêt à ${pct}% · ${planned}% avec ce qui est prévu`}>
         <ProgressRing value={value.done} secondary={value.planned} size={20} stroke={3} color={t.color} />
         <span className="tabular-nums">
-          {pct}%<span className="sr-only"> prêt, {planned}% avec les révisions prévues</span>
+          {pct}%<span className="sr-only"> prêt, {planned}% avec les séances prévues</span>
         </span>
       </span>
     )
@@ -40,11 +40,11 @@ export function ReadinessMeter({ value, variant = 'bar' }: { value: Readiness; v
       </div>
       <div
         role="meter"
-        aria-label="Préparation au contrôle"
+        aria-label="Préparation de l’échéance"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        aria-valuetext={`${pct}% prêt, ${planned}% avec les révisions prévues`}
+                        aria-valuetext={`${pct}% prêt, ${planned}% avec les séances prévues`}
         className="relative mt-1.5 h-2 overflow-hidden rounded-[2px] bg-[#e6eded]"
       >
         <motion.span

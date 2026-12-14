@@ -54,7 +54,7 @@ export function PrintWeek({ items, today, anchor }: { items: Item[]; today: ISOD
       </div>
 
       <motion.article
-        aria-label={`Planning de révisions de la semaine du ${weekLabel(start)}`}
+        aria-label={`Planning de la semaine du ${weekLabel(start)}`}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 260, damping: 28 }}
@@ -75,7 +75,7 @@ export function PrintWeek({ items, today, anchor }: { items: Item[]; today: ISOD
               <dd className="text-[18px] font-semibold tabular-nums">{weekItems.filter((i) => i.kind === 'session').length}</dd>
             </div>
             <div>
-              <dt className="text-ink-soft">Contrôles</dt>
+              <dt className="text-ink-soft">Échéances</dt>
               <dd className="text-[18px] font-semibold tabular-nums">{weekItems.filter((i) => i.kind === 'test').length}</dd>
             </div>
           </dl>
@@ -111,7 +111,7 @@ export function PrintWeek({ items, today, anchor }: { items: Item[]; today: ISOD
 
         <footer className="mt-4 grid gap-4 border-t border-line pt-4 text-[13px] sm:grid-cols-2">
           <div>
-            <h2 className="font-semibold">Par matière</h2>
+            <h2 className="font-semibold">Par domaine</h2>
             <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
               {[...subjectTotals.entries()].sort((a, b) => b[1] - a[1]).map(([id, m]) => (
                 <li key={id} className="flex items-center gap-1.5">
@@ -123,7 +123,7 @@ export function PrintWeek({ items, today, anchor }: { items: Item[]; today: ISOD
             </ul>
           </div>
           <div>
-            <h2 className="font-semibold">Contrôles à venir</h2>
+            <h2 className="font-semibold">Échéances à venir</h2>
             <ul className="mt-1.5 space-y-1">
               {tests.map((t) => (
                 <li key={t.id} className="flex items-center gap-1.5">

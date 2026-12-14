@@ -77,6 +77,33 @@ export type ReviewVerdict = 'advancing' | 'blocked'
 /** The last verdict written for a quest, and the day it was written. */
 export type GoalReview = { date: ISODate; verdict: ReviewVerdict }
 
+/**
+ * The next gesture: one short action and the reason it helps. The app proposes
+ * it from the quest's domain and the situation; the person accepts it, rewrites
+ * it, or passes. `situation` is kept so the reason can be read again later.
+ */
+export type NextStep = {
+  text: string
+  /** One or two sentences on what this gesture changes. Empty for a self-written one. */
+  why: string
+  situation: string
+  /** Who wrote it: the app, or the person. */
+  from: 'suggested' | 'own'
+}
+
+/** What a gesture really gave, said by the person in one sentence. */
+export type AttemptOutcome = 'worked' | 'not-yet'
+
+export type Attempt = {
+  id: string
+  date: ISODate
+  /** The gesture as it was accepted, kept even after the next one arrives. */
+  gesture: string
+  /** What really happened, in the person's words. May be empty. */
+  note: string
+  outcome: AttemptOutcome
+}
+
 export type Goal = {
   id: string
   /** The quest's name, in one sentence: "Savoir tenir une conversation". */
@@ -90,6 +117,12 @@ export type Goal = {
   targetDate: ISODate | null
   /** The single next step, one line. Empty when nothing is planned yet. */
   nextAction: string
+  /** The situation where the quest should change, one line. Step 2 of the path. */
+  situation: string
+  /** The gesture the person accepted. Null: the app proposes one, never imposes it. */
+  nextStep: NextStep | null
+  /** Every point written after a gesture, oldest first. Nothing is ever erased. */
+  attempts: Attempt[]
   /** Paliers, in the order they should be tried. May be empty. */
   steps: GoalStep[]
   /** A daily gesture, tracked day after day. None until the player starts one. */
@@ -291,10 +324,51 @@ export type Quest = {
   /** Three sentences, one per slot. An empty slot is simply empty. */
   aspirations: string[]
   emblem: Emblem
+  /**
+   * The home screen, as blocks: their order and which ones show. A block that
+   * is absent is simply hidden. It is a list of ids, never generated code.
+   */
+  blocks: HomeBlockId[]
+}
+
+/** The blocks the home screen is made of. */
+export type HomeBlockId = 'pas' | 'quetes' | 'plateau' | 'defi' | 'personnage'
+
+export const HOME_BLOCKS: Array<{ id: HomeBlockId; name: string; note: string }> = [
+  { id: 'pas', name: 'Prochain pas', note: 'le geste que tu as choisi, en premier' },
+  { id: 'quetes', name: 'Quêtes', note: 'tes objectifs en cours et leurs paliers' },
+  { id: 'plateau', name: 'Plateau', note: 'les cinq domaines de vie' },
+  { id: 'defi', name: 'Défi 7 jours', note: 'sept scènes courtes, facultatives' },
+  { id: 'personnage', name: 'Personnage', note: 'tes points et tes attributs' },
+]
+
+/** The starter home, in an order that reads like a path. */
+export const DEFAULT_HOME_BLOCKS: HomeBlockId[] = ['pas', 'quetes', 'plateau', 'defi', 'personnage']
+
+function isHomeBlock(value: unknown): value is HomeBlockId {
+  return HOME_BLOCKS.some((block) => block.id === value)
+}
+
+/** Keeps the saved order, drops unknown ids; a save with no list gets the starter home. */
+export function normalizeBlocks(raw: unknown): HomeBlockId[] {
+  if (!Array.isArray(raw)) return DEFAULT_HOME_BLOCKS
+  const kept = raw.filter(isHomeBlock)
+  return [...new Set(kept)]
 }
 
 export function emptyQuest(): Quest {
-  return { goals: [], cards: [], plays: [], firstSteps: [], defi: null, reviews: {}, memory: {}, aspirations: [], emblem: 'star' }
+  return {
+    goals: [],
+    cards: [],
+    plays: [],
+    firstSteps: [],
+    defi: null,
+    reviews: {},
+    memory: {},
+    aspirations: [],
+    emblem: 'star',
+    blocks: DEFAULT_HOME_BLOCKS,
+  }
 }
 
 export function makeGoal(input: {
@@ -314,6 +388,9 @@ export function makeGoal(input: {
     createdAt: input.date,
     targetDate: input.targetDate ?? null,
     nextAction: (input.nextAction ?? '').trim(),
+    situation: '',
+    nextStep: null,
+    attempts: [],
     steps: input.steps ?? [],
     ritual: null,
     status: 'active',
@@ -462,6 +539,39 @@ export function applyPlay(quest: Quest, notion: PlaySubject, score: { correct: n
   }
 }
 
+function normalizeNextStep(raw: unknown): NextStep | null {
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as Partial<NextStep>
+  if (typeof value.text !== 'string' || !value.text.trim()) return null
+  return {
+    text: value.text.trim().slice(0, 160),
+    why: typeof value.why === 'string' ? value.why.trim().slice(0, 400) : '',
+    situation: typeof value.situation === 'string' ? value.situation.trim().slice(0, 90) : '',
+    from: value.from === 'own' ? 'own' : 'suggested',
+  }
+}
+
+function normalizeAttempts(raw: unknown): Attempt[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((attempt) => !!attempt && typeof attempt === 'object')
+    .filter(
+      (attempt) =>
+        typeof attempt.id === 'string' &&
+        typeof attempt.date === 'string' &&
+        isISODate(attempt.date) &&
+        (attempt.outcome === 'worked' || attempt.outcome === 'not-yet'),
+    )
+    .map((attempt) => ({
+      id: attempt.id,
+      date: attempt.date,
+      gesture: typeof attempt.gesture === 'string' ? attempt.gesture.slice(0, 160) : '',
+      note: typeof attempt.note === 'string' ? attempt.note.trim().slice(0, 200) : '',
+      outcome: attempt.outcome as AttemptOutcome,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
+
 function normalizeRitual(raw: unknown): Ritual | null {
   if (!raw || typeof raw !== 'object') return null
   const value = raw as Partial<Ritual>
@@ -503,6 +613,9 @@ export function normalizeQuest(raw: unknown): Quest {
       createdAt: typeof g.createdAt === 'string' ? g.createdAt : '',
       targetDate: typeof g.targetDate === 'string' && isISODate(g.targetDate) ? g.targetDate : null,
       nextAction: typeof g.nextAction === 'string' ? g.nextAction.trim() : '',
+      situation: typeof g.situation === 'string' ? g.situation.trim().slice(0, 90) : '',
+      nextStep: normalizeNextStep(g.nextStep),
+      attempts: normalizeAttempts(g.attempts),
       steps: normalizeSteps(g.steps),
       ritual: normalizeRitual(g.ritual),
       status: isGoalStatus(g.status) ? g.status : 'active',
@@ -588,5 +701,6 @@ export function normalizeQuest(raw: unknown): Quest {
     memory,
     aspirations,
     emblem: EMBLEMS.includes(value.emblem as Emblem) ? (value.emblem as Emblem) : 'star',
+    blocks: normalizeBlocks(value.blocks),
   }
 }

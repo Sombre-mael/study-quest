@@ -28,7 +28,7 @@ export function TestPill() {
   return (
     <Pill className="bg-flag pl-[10px] text-flag-ink">
       <Flag size={13} strokeWidth={2.2} />
-      Contrôle
+      Échéance
     </Pill>
   )
 }

@@ -131,12 +131,12 @@ export function SessionCard({
 
   const menu: MenuItem[] = isTest
     ? [
-        { label: 'Modifier le contrôle', icon: <Pencil />, onSelect: () => actions.edit(item) },
+        { label: 'Modifier l’échéance', icon: <Pencil />, onSelect: () => actions.edit(item) },
         { label: 'Replanifier les séances', icon: <RotateCcw />, onSelect: () => actions.replan(item) },
         { label: 'Avancer d’un jour', icon: <CalendarArrowUp />, onSelect: () => actions.shift(item, -1) },
         { label: 'Reculer d’un jour', icon: <CalendarArrowDown />, onSelect: () => actions.shift(item, 1) },
         { type: 'separator' },
-        { label: 'Supprimer le contrôle', icon: <Trash2 />, danger: true, onSelect: () => actions.remove(item) },
+        { label: 'Supprimer l’échéance', icon: <Trash2 />, danger: true, onSelect: () => actions.remove(item) },
       ]
     : [
         ...(item.done ? [] : [{ label: 'Lancer la concentration', icon: <Timer />, onSelect: () => actions.focus(item) } satisfies MenuItem]),

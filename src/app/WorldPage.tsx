@@ -1,7 +1,35 @@
-import { Archive, ArrowRight, CalendarCheck, CalendarDays, CheckCircle2, Clock, Cloud, Compass, Flame, Layers, Lock, Pause, Play, Plus, RotateCcw, Share2, Sparkles, Star, Target, Timer, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  CalendarCheck,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Cloud,
+  Compass,
+  Eye,
+  EyeOff,
+  Flame,
+  Layers,
+  Lock,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Settings2,
+  Share2,
+  Sparkles,
+  Star,
+  Target,
+  Timer,
+  Trash2,
+} from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
+import { Dialog } from '../components/Dialog'
 import { Field, FieldGroup, Input, Segmented } from '../components/Field'
 import { IconButton } from '../components/IconButton'
 import { Tag, TagItem, TagList } from '../components/Tag'
@@ -14,9 +42,11 @@ import { formatDuration } from '../lib/format'
 import {
   daysLate,
   DEFAULT_DOMAIN_ID,
+  DEFAULT_HOME_BLOCKS,
   domainOf,
   goalNotionId,
   GOAL_STATUS,
+  HOME_BLOCKS,
   isOpenGoal,
   LIFE_DOMAINS,
   makeGoal,
@@ -25,6 +55,7 @@ import {
   withoutGoal,
   type Goal,
   type GoalStatus,
+  type HomeBlockId,
   type LifeDomainId,
   type Quest,
 } from '../lib/quest'
@@ -33,8 +64,8 @@ import { shareGoalCard } from '../lib/shareCard'
 import { inkFor } from '../lib/subjects'
 import { deriveWorld, type Attributes, type Notion, type NotionState, type Zone } from '../lib/world'
 import { SceneCard } from './DefiScene'
-import { FirstStepPanel } from './FirstStep'
 import { PageShell } from './PageShell'
+import { NextStepPanel } from './NextStep'
 
 // The world: the life domains a player actually lives in, with the quests
 // their objectives forged. The planner's own history is the ground beneath,
@@ -56,6 +87,7 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
   today: string
   onSaveQuest: (quest: Quest) => void
 }) {
+  const [layoutOpen, setLayoutOpen] = useState(false)
   const world = useMemo(() => deriveWorld({ items, log, quest }, today), [items, log, quest, today])
   const goalNotions = useMemo(() => {
     const map = new Map<string, Notion>()
@@ -80,14 +112,24 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
         <p className="text-[12px] font-semibold tracking-[0.18em] text-[#ffd166] uppercase">Ton monde</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <h1 className="font-display text-[clamp(22px,6vw,30px)] leading-[1.25] text-white">Tes objectifs</h1>
-          <span className="border-2 border-[#10201f] bg-white px-3 py-1.5 font-display text-[11px] text-teal-900 shadow-[3px_3px_0_rgb(2_22_20/0.45)]">
-            NIV. {world.level}
+          <span className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLayoutOpen(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 border-2 border-white/30 bg-white/5 px-2.5 font-display text-[9.5px] tracking-[0.08em] text-white hover:bg-white/12"
+            >
+              <Settings2 className="size-3.5" aria-hidden />
+              ORGANISER
+            </button>
+            <span className="border-2 border-[#10201f] bg-white px-3 py-1.5 font-display text-[11px] text-teal-900 shadow-[3px_3px_0_rgb(2_22_20/0.45)]">
+              NIV. {world.level}
+            </span>
           </span>
         </div>
 
         {firstRun ? (
           <p className="mt-3 max-w-[52ch] text-[15px] leading-[1.45] text-white/88">
-            Écris une chose que tu veux devenir. L’app la découpe en paliers, puis en séances de travail.
+            Tu choisis qui tu veux devenir. L’app t’aide à trouver ton prochain pas — un seul, court, faisable aujourd’hui.
           </p>
         ) : (
           <>
@@ -108,25 +150,25 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
           <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
             <h2 className="font-display text-[11px] leading-[1.8]">COMMENCE ICI</h2>
             <p className="mt-1 max-w-[52ch] text-[14px] leading-[1.45] text-ink-soft">
-              Une phrase suffit. Tu pourras la changer ou la préciser plus tard.
+              Une phrase suffit. Tu n’as pas à définir toute ta vie : une petite intention suffit pour commencer.
             </p>
             <ol className="mt-4 grid gap-2.5">
               <li className="flex gap-2.5 text-[13.5px] leading-[1.45]">
                 <span className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f] bg-[#ffd166] font-display text-[10px]">1</span>
                 <span>
-                  <span className="font-semibold">Écris l’objectif.</span> Par exemple « Tenir une conversation en espagnol ».
+                  <span className="font-semibold">Donne un cap.</span> « Qui veux-tu devenir ? » ou « Qu’est-ce que tu veux accomplir ? »
                 </span>
               </li>
               <li className="flex gap-2.5 text-[13.5px] leading-[1.45]">
                 <span className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f] bg-[#ffd166] font-display text-[10px]">2</span>
                 <span>
-                  <span className="font-semibold">Ouvre la quête.</span> Tu y ajoutes des paliers, puis une épreuve de mémoire.
+                  <span className="font-semibold">Donne une situation.</span> « Dans quelle situation veux-tu que ça change ? » L’app en déduit un geste court.
                 </span>
               </li>
               <li className="flex gap-2.5 text-[13.5px] leading-[1.45]">
                 <span className="grid size-6 shrink-0 place-items-center border-2 border-[#10201f] bg-[#ffd166] font-display text-[10px]">3</span>
                 <span>
-                  <span className="font-semibold">Ton personnage grandit.</span> Chaque palier tenu fait avancer ta progression.
+                  <span className="font-semibold">Agis, puis fais un point.</span> Une phrase sur ce qui s’est passé, et l’app propose la suite.
                 </span>
               </li>
             </ol>
@@ -138,22 +180,48 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
           </aside>
         </div>
       ) : (
-        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="grid gap-5">
-            <FirstStepPanel quest={quest} today={today} onSaveQuest={onSaveQuest} reviewHref={reviewHref} questHref={questHref} />
-            <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
-            <DefiPanel quest={quest} />
-            <DomainMap zones={world.zones} />
-            <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
-          </div>
-
-          <aside className="grid gap-5">
-            <CharacterCard attributes={world.attributes} sum={world.sum} level={world.level} />
-            <ReviewNote />
-            <TrialNote plays={world.counts.plays} cards={world.counts.cards} />
-          </aside>
+        // The home screen is a list of blocks: their order and visibility come
+        // from the save, so each person arranges their own space without a build.
+        <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
+          {quest.blocks.map((id) => {
+            switch (id) {
+              case 'pas':
+                return (
+                  <div key={id} className="lg:col-span-2">
+                    <NextStepPanel quest={quest} today={today} onSaveQuest={onSaveQuest} questHref={questHref} reviewHref={reviewHref} />
+                  </div>
+                )
+              case 'quetes':
+                return (
+                  <div key={id} className="grid gap-5 lg:col-span-2">
+                    <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
+                    <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
+                  </div>
+                )
+              case 'plateau':
+                return (
+                  <div key={id} className="lg:col-span-2">
+                    <DomainMap zones={world.zones} />
+                  </div>
+                )
+              case 'defi':
+                return <DefiPanel key={id} quest={quest} />
+              case 'personnage':
+                return (
+                  <div key={id} className="grid gap-5">
+                    <CharacterCard attributes={world.attributes} sum={world.sum} level={world.level} />
+                    <ReviewNote />
+                    <TrialNote plays={world.counts.plays} cards={world.counts.cards} />
+                  </div>
+                )
+              default:
+                return null
+            }
+          })}
         </div>
       )}
+
+      <LayoutDialog open={layoutOpen} onClose={() => setLayoutOpen(false)} quest={quest} onSaveQuest={onSaveQuest} />
     </PageShell>
   )
 }
@@ -163,10 +231,10 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
  * this in paragraphs; the path reads better than the prose.
  */
 const LOOP = [
-  { icon: Target, label: 'Un objectif', note: 'écrit, avec son domaine' },
-  { icon: CheckCircle2, label: 'Des paliers', note: 'cochés pour de vrai' },
-  { icon: Sparkles, label: 'Une épreuve', note: 'de mémoire, sans relire' },
-  { icon: Star, label: 'Une notion', note: 'qui s’allume sur le plateau' },
+  { icon: Target, label: 'Un cap', note: 'qui tu veux devenir, en une phrase' },
+  { icon: Compass, label: 'Une situation', note: 'là où tu veux que ça change' },
+  { icon: Sparkles, label: 'Un pas', note: 'court, à faire aujourd’hui' },
+  { icon: CheckCircle2, label: 'Un point', note: 'ce qui s’est vraiment passé' },
 ]
 
 function LoopBand() {
@@ -288,6 +356,9 @@ function DefiPanel({ quest }: { quest: Quest }) {
   )
 }
 
+/** A quality to cultivate, offered when writing a direction. */
+const QUALITIES = ['Devenir plus éloquent', 'Garder mon sang-froid', 'Oser parler en public', 'Tenir mes engagements']
+
 /**
  * The only place an objective is written. `compact` is the first-run version:
  * one field, then the rest only if the player opens it.
@@ -361,6 +432,23 @@ function GoalForm({
           onChange={(e) => setTitle(e.target.value)}
         />
       </Field>
+      {/* Step 1 accepts a quality too: one small intention is enough to start. */}
+      <div>
+        <p className="text-[11.5px] font-semibold tracking-[0.06em] text-ink-soft uppercase">Ou pars d'une qualité</p>
+        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+          {QUALITIES.map((quality) => (
+            <li key={quality}>
+              <button
+                type="button"
+                onClick={() => setTitle(quality)}
+                className="min-h-8 border-2 border-[#10201f]/25 bg-white px-2 text-[12px] text-ink hover:border-[#10201f]"
+              >
+                {quality}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       <FieldGroup label="Domaine de vie" hint={domainOf(domainId).purpose}>
         <Segmented
           value={domainId}
@@ -418,7 +506,7 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
     })
 
   return (
-    <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
+    <section id="quetes" className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-[11px] leading-[1.8]">TES QUÊTES</h2>
         <span className="text-[12px] text-ink-soft">
@@ -925,6 +1013,96 @@ function ReviewNote() {
         <ArrowRight className="size-4" aria-hidden />
       </Link>
     </section>
+  )
+}
+
+/**
+ * The space: which blocks the home screen shows, and in what order. The save
+ * keeps a list of ids, so nothing is generated and nothing needs a rebuild.
+ */
+function LayoutDialog({
+  open,
+  onClose,
+  quest,
+  onSaveQuest,
+}: {
+  open: boolean
+  onClose: () => void
+  quest: Quest
+  onSaveQuest: (quest: Quest) => void
+}) {
+  const shown = quest.blocks
+  const hidden = HOME_BLOCKS.filter((block) => !shown.includes(block.id))
+  const save = (blocks: HomeBlockId[]) => onSaveQuest({ ...quest, blocks })
+  const move = (index: number, delta: number) => {
+    const target = index + delta
+    if (target < 0 || target >= shown.length) return
+    const next = [...shown]
+    ;[next[index], next[target]] = [next[target]!, next[index]!]
+    save(next)
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Organiser mon accueil"
+      description="Montre les blocs qui t’aident, cache les autres, change leur ordre. Rien n’est perdu : tu peux tout remettre."
+      width={520}
+      footer={
+        <>
+          <Button onClick={onClose}>C’est bon</Button>
+          <Button variant="secondary" onClick={() => save(DEFAULT_HOME_BLOCKS)}>
+            Remettre l’ordre de départ
+          </Button>
+        </>
+      }
+    >
+      <div className="pb-2">
+        <ul className="grid gap-2">
+          {shown.map((id, index) => {
+            const block = HOME_BLOCKS.find((it) => it.id === id)
+            if (!block) return null
+            return (
+              <li key={id} className="flex items-center gap-2 border-2 border-[#10201f]/20 bg-white p-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold">{block.name}</p>
+                  <p className="text-[11.5px] text-ink-soft">{block.note}</p>
+                </div>
+                <IconButton label={`Monter ${block.name}`} size="sm" disabled={index === 0} onClick={() => move(index, -1)}>
+                  <ArrowUp />
+                </IconButton>
+                <IconButton label={`Descendre ${block.name}`} size="sm" disabled={index === shown.length - 1} onClick={() => move(index, 1)}>
+                  <ArrowDown />
+                </IconButton>
+                <IconButton label={`Cacher ${block.name}`} size="sm" onClick={() => save(shown.filter((it) => it !== id))}>
+                  <EyeOff />
+                </IconButton>
+              </li>
+            )
+          })}
+        </ul>
+
+        {hidden.length > 0 && (
+          <>
+            <p className="mt-4 font-display text-[9px] tracking-[0.08em] text-ink-soft uppercase">Blocs cachés</p>
+            <ul className="mt-2 grid gap-2">
+              {hidden.map((block) => (
+                <li key={block.id} className="flex items-center gap-2 border-2 border-dashed border-[#10201f]/25 p-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13.5px] font-semibold text-ink-soft">{block.name}</p>
+                    <p className="text-[11.5px] text-ink-soft">{block.note}</p>
+                  </div>
+                  <IconButton label={`Afficher ${block.name}`} size="sm" onClick={() => save([...shown, block.id])}>
+                    <Eye />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </Dialog>
   )
 }
 

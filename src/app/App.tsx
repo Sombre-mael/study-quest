@@ -555,6 +555,7 @@ export function App() {
           items={items}
           settings={settings}
           existing={replanning}
+          quest={quest}
           onConfirm={confirmPlan}
           onReset={loadSample}
         />

@@ -40,7 +40,7 @@ export function ItemDialog({
   useEffect(() => {
     if (!draft) return
     const it = draft.mode === 'edit' ? draft.item : null
-    setSubject(it?.subject ?? (list.some((x) => x.id === 'maths') ? 'maths' : (list[0]?.id ?? '')))
+    setSubject(it?.subject ?? (list[0]?.id ?? ''))
     setTitle(it?.title ?? '')
     setSubtitle(it?.subtitle ?? '')
     setMinutes(it?.minutes || 30)
@@ -52,7 +52,7 @@ export function ItemDialog({
 
   const save = () => {
     if (!draft) return
-    const fallback = isTest ? `Contrôle de ${get(subject).name}` : `Révision de ${get(subject).name}`
+    const fallback = isTest ? `Échéance · ${get(subject).name}` : `${get(subject).name} · séance`
     onSave(
       {
         subject,
@@ -72,7 +72,7 @@ export function ItemDialog({
     <Dialog
       open={!!draft}
       onClose={onClose}
-      title={editing ? (isTest ? 'Modifier le contrôle' : 'Modifier la séance') : 'Nouvelle séance'}
+      title={editing ? (isTest ? 'Modifier l’échéance' : 'Modifier la séance') : 'Nouvelle séance'}
       description={date ? longDayLabel(date) : undefined}
       footer={
         <>
@@ -96,16 +96,21 @@ export function ItemDialog({
           save()
         }}
       >
-        <FieldGroup label="Matière">
+        <FieldGroup label="Domaine de vie" hint="où cette séance compte">
           <SubjectPicker value={subject} onChange={setSubject} />
         </FieldGroup>
         <Field label="Titre">
-          <Input data-autofocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isTest ? `Contrôle de ${get(subject).name}` : `Révision de ${get(subject).name}`} />
+          <Input
+            data-autofocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={isTest ? 'Ex. Parler 10 minutes sans notes' : 'Ex. Footing au parc, 20 minutes'}
+          />
         </Field>
         {!isTest && (
           <>
             <Field label="Détails" hint="Facultatif">
-              <Input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Chapitre 3, questions 1 à 10" />
+              <Input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Sans chrono, au parc, avec Léa…" />
             </Field>
             <FieldGroup label="Durée" hint={formatDuration(minutes)}>
               <Segmented name="Durée" value={minutes} options={options} onChange={setMinutes} format={(v) => (v < 60 ? `${v} min` : formatDuration(v))} />

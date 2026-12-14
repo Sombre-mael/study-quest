@@ -71,7 +71,7 @@ export function QuestsPage({
             </Button>
             <Button variant="pill" size="md" onClick={onPlan} className="px-5">
               <Sparkles />
-              Planifier un contrôle
+              Préparer une échéance
             </Button>
           </>
         }
@@ -300,7 +300,7 @@ export function QuestsPage({
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={pct}
-                      aria-valuetext={`${pct}% prêt, ${formatDuration(b.hp)} de révision restante`}
+                      aria-valuetext={`${pct}% prêt, ${formatDuration(b.hp)} de préparation restante`}
                       className="relative mt-2 h-3 overflow-hidden rounded-[2px] bg-[#e6eded]"
                     >
                       <motion.span
@@ -322,7 +322,7 @@ export function QuestsPage({
               })}
             </ul>
           ) : (
-            <EmptyState icon={<Swords />} title="Aucun boss pour l’instant" body="Planifie un contrôle : il apparaîtra ici avec une barre de vie faite de minutes de révision." actions={<Button size="sm" onClick={onPlan}>Planifier un contrôle</Button>} />
+            <EmptyState icon={<Swords />} title="Aucun boss pour l’instant" body="Prépare une échéance : elle apparaîtra ici avec une barre de vie faite de minutes de travail." actions={<Button size="sm" onClick={onPlan}>Préparer une échéance</Button>} />
           )}
         </Panel>
       </div>
@@ -372,7 +372,7 @@ export function QuestsPage({
           <div className="min-w-[220px] flex-1">
             <p className="text-[16px] font-semibold">Manche d’échauffement</p>
             <p className="text-[13.5px] leading-5 text-white/85">
-              Un jeu de mémoire de 30 secondes avec tes matières. Termine le plateau pour gagner jusqu’à 50 XP bonus.{' '}
+              Un jeu de mémoire de 30 secondes avec tes domaines. Termine le plateau pour gagner jusqu’à 50 XP bonus.{' '}
               {game.warmUpLeft > 0
                 ? `${game.warmUpLeft} partie(s) récompensée(s) sur ${WARM_UP_DAILY_LIMIT} aujourd’hui.`
                 : 'Limite atteinte — l’XP bonus revient demain.'}

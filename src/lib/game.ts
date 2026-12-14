@@ -94,7 +94,7 @@ export function dailyQuests(log: LogEntry[], today: ISODate): Quest[] {
   const subjects = new Set(todayLog.map((l) => l.subject)).size
   return [
     { id: 'warm-up', title: 'Échauffement', detail: 'Étudie 15 minutes aujourd’hui', xp: 40, value: Math.min(minutes, 15), target: 15, unit: 'min', done: minutes >= 15 },
-    { id: 'switch', title: 'Change de matière', detail: 'Touche 2 matières différentes aujourd’hui', xp: 50, value: Math.min(subjects, 2), target: 2, unit: 'matières', done: subjects >= 2 },
+    { id: 'switch', title: 'Varie les domaines', detail: 'Touche 2 domaines différents aujourd’hui', xp: 50, value: Math.min(subjects, 2), target: 2, unit: 'domaines', done: subjects >= 2 },
     { id: 'double', title: 'Double service', detail: 'Coche 2 séances aujourd’hui', xp: 60, value: Math.min(ticks, 2), target: 2, unit: 'séances', done: ticks >= 2 },
     { id: 'deep', title: 'Plongée profonde', detail: 'Une heure complète de travail aujourd’hui', xp: 100, value: Math.min(minutes, 60), target: 60, unit: 'min', done: minutes >= 60 },
   ]
@@ -129,7 +129,7 @@ export function badgesFor(items: Item[], log: LogEntry[], today: ISODate): Badge
     { id: 'ten-hours', title: 'Dix heures au compteur', detail: 'Étudie 10 heures au total', icon: 'hourglass', earned: minutes >= 600, progress: share(minutes, 600) },
     { id: 'architect', title: 'Architecte', detail: 'Planifie 8 séances d’un coup', icon: 'compass', earned: items.length >= 8, progress: share(items.length, 8) },
     { id: 'finisher', title: 'Finisseur', detail: 'Coche 10 séances', icon: 'trophy', earned: ticks >= 10, progress: share(ticks, 10) },
-    { id: 'boss-slayer', title: 'Tueur de boss', detail: 'Sois prêt à 80 % pour un contrôle', icon: 'target', earned: readyTests > 0, progress: share(readyTests, 1) },
+    { id: 'boss-slayer', title: 'Tueur de boss', detail: 'Sois prêt à 80 % pour une échéance', icon: 'target', earned: readyTests > 0, progress: share(readyTests, 1) },
   ]
 }
 
