@@ -206,6 +206,33 @@ async function notify(title: string, body: string) {
 }
 
 /**
+ * True once a real gesture was written: a point after a pas, a first step, a
+ * palier ticked, or one day of a ritual.
+ */
+export function hasFirstGesture(quest: Quest): boolean {
+  return (
+    quest.firstSteps.length > 0 ||
+    quest.goals.some(
+      (goal) =>
+        goal.attempts.length > 0 ||
+        goal.steps.some((step) => step.doneAt !== null) ||
+        (goal.ritual?.days.length ?? 0) > 0,
+    )
+  )
+}
+
+/**
+ * A reminder has something to say once a first gesture exists, or once a
+ * session is planned. Before that, a notification only interrupts: it cannot
+ * name anything the person has already done.
+ */
+export function remindersAllowed(input: { quest: Quest; items: Item[]; today: ISODate }): boolean {
+  const { quest, items, today } = input
+  if (hasFirstGesture(quest)) return true
+  return items.some((item) => !item.done && item.date >= today)
+}
+
+/**
  * Reminds at most once a day, and about one quest, when at least one has been
  * silent for twelve days. Returns the quest it spoke about, or null.
  */
@@ -218,6 +245,7 @@ export function maybeRemind(input: {
 }): DormantQuest | null {
   const { quest, items, log, settings, today } = input
   if (!settings.remindDormant || !notificationsReady()) return null
+  if (!remindersAllowed({ quest, items, today })) return null
 
   const dormant = dormantQuests(quest, items, log, today)
   if (dormant.length === 0) return null
@@ -262,18 +290,21 @@ export function useDormantReminder(input: {
       const next = nextDormantReminder({ quest, items, log, today })
       const plan = todayPlan(items, today)
       const ritual = ritualStillDue(quest, today)
+      // Nothing is queued before the first gesture or a planned session: the
+      // server must not speak sooner than the app does.
+      const allowed = remindersAllowed({ quest, items, today })
       void syncPush({
-        remindOn: settings.remindDormant ? (next?.date ?? null) : null,
+        remindOn: settings.remindDormant && allowed ? (next?.date ?? null) : null,
         title: 'Ta quête dort',
         body: next ? `« ${next.goal.title} » n’a pas bougé depuis ${DORMANT_DAYS} jours.` : '',
         // A ritual to do today is where a tap should land.
         url: ritual ? `/epreuve/${encodeURIComponent(goalNotionId(ritual.goal.id))}` : '/planning',
-        dailyHour: settings.remindDaily ? settings.remindHour : null,
+        dailyHour: settings.remindDaily && allowed ? settings.remindHour : null,
         tzOffset: localOffset(),
         dailyBody: dailyNudgeBody({ log, today, goalMinutes: settings.dailyGoal, plan, ritual }),
         dailyBodyOn: today,
         studiedOn: studiedOn(log, today) ? today : null,
-        catchUpHour: settings.remindCatchUp ? settings.catchUpHour : null,
+        catchUpHour: settings.remindCatchUp && allowed ? settings.catchUpHour : null,
         exams: nextExams(items, today),
         // The day this device is alive: the Worker counts the silent days from it.
         seenOn: today,

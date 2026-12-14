@@ -339,21 +339,30 @@ export const HOME_BLOCKS: Array<{ id: HomeBlockId; name: string; note: string }>
   { id: 'quetes', name: 'Quêtes', note: 'tes objectifs en cours et leurs paliers' },
   { id: 'plateau', name: 'Plateau', note: 'les cinq domaines de vie' },
   { id: 'defi', name: 'Défi 7 jours', note: 'sept scènes courtes, facultatives' },
-  { id: 'personnage', name: 'Personnage', note: 'tes points et tes attributs' },
+  { id: 'personnage', name: 'Personnage', note: 'tes points et tes attributs, facultatifs' },
 ]
 
-/** The starter home, in an order that reads like a path. */
-export const DEFAULT_HOME_BLOCKS: HomeBlockId[] = ['pas', 'quetes', 'plateau', 'defi', 'personnage']
+/**
+ * The starter home, in an order that reads like a path. The surface stays
+ * small: the gesture, the quests and the domains. The week and the character
+ * are there, hidden, for whoever wants them.
+ */
+export const DEFAULT_HOME_BLOCKS: HomeBlockId[] = ['pas', 'quetes', 'plateau']
+
+/** The first version's home, shown until the person arranged it. */
+const FIRST_HOME_BLOCKS: HomeBlockId[] = ['pas', 'quetes', 'plateau', 'defi', 'personnage']
 
 function isHomeBlock(value: unknown): value is HomeBlockId {
   return HOME_BLOCKS.some((block) => block.id === value)
 }
 
-/** Keeps the saved order, drops unknown ids; a save with no list gets the starter home. */
 export function normalizeBlocks(raw: unknown): HomeBlockId[] {
   if (!Array.isArray(raw)) return DEFAULT_HOME_BLOCKS
-  const kept = raw.filter(isHomeBlock)
-  return [...new Set(kept)]
+  const kept = [...new Set(raw.filter(isHomeBlock))]
+  // A home nobody touched still carries the first version's list: it gets the
+  // smaller start. A home already arranged is left exactly as the person left it.
+  const untouched = kept.length === FIRST_HOME_BLOCKS.length && kept.every((id, index) => id === FIRST_HOME_BLOCKS[index])
+  return untouched ? DEFAULT_HOME_BLOCKS : kept
 }
 
 export function emptyQuest(): Quest {

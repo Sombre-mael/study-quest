@@ -121,8 +121,179 @@ const FALLBACK: Record<string, Gesture> = {
   },
 }
 
+/**
+ * The words of the situation decide the gesture, not only its domain: someone
+ * who writes "en réunion" and someone who writes "devant une candidature" do
+ * not get the same pas, even in the same domain. Words are matched without
+ * accents; a situation the app does not recognise keeps the domain's ladder.
+ */
+type Lens = { id: string; words: string[]; stages: Gesture[] }
+
+const LENSES: Record<string, Lens[]> = {
+  corps: [
+    {
+      id: 'matin',
+      words: ['matin', 'reveil', 'lever'],
+      stages: [
+        { text: 'Avant de sortir, bois un verre d’eau et étire-toi 60 secondes.', why: 'Le matin installe l’énergie du jour. Un verre d’eau et une minute d’étirement coûtent moins qu’un café.' },
+        { text: 'Sors prendre 5 minutes d’air avant ta première tâche.', why: 'Cinq minutes dehors réveillent mieux qu’un écran. Le geste tient même un matin pressé.' },
+        { text: 'Mets ton réveil à l’heure que tu choisis, et lève-toi trois matins de suite.', why: 'Trois matins de suite font une habitude datée. Un seul matin ne prouve rien encore.' },
+      ],
+    },
+    {
+      id: 'assis',
+      words: ['assis', 'bureau', 'chaise'],
+      stages: [
+        { text: 'Lève-toi et marche 2 minutes, sans écran.', why: 'Deux minutes debout suffisent à dénouer le dos et à relancer l’attention.' },
+        { text: 'Sors marcher 8 minutes avant de te rasseoir.', why: 'Huit minutes de marche changent la fin de journée plus sûrement qu’une pause en position assise.' },
+        { text: 'Ajoute 10 minutes de mouvement à ta journée, à l’heure que tu choisis.', why: 'Une heure fixée rend le mouvement prévisible : demain, tu n’as plus à décider.' },
+      ],
+    },
+    {
+      id: 'soir',
+      words: ['soir', 'dormir', 'coucher', 'nuit'],
+      stages: [
+        { text: 'Pose l’écran 10 minutes avant de te coucher et respire lentement.', why: 'Dix minutes sans écran aident à s’endormir plus vite. Court, donc tenable ce soir même.' },
+        { text: 'Éteins les écrans 30 minutes avant le lit, ce soir.', why: 'Le sommeil gagne plus d’une demi-heure de calme que d’un coucher forcé plus tôt.' },
+        { text: 'Couche-toi à la même heure trois soirs de suite.', why: 'Trois soirs à la même heure règlent mieux le sommeil qu’une grasse matinée le week-end.' },
+      ],
+    },
+  ],
+  esprit: [
+    {
+      id: 'reviser',
+      words: ['revis', 'seul'],
+      stages: [
+        { text: 'Choisis une seule idée et explique-la à voix haute, sans notes.', why: 'Une idée dite sans notes montre ce qui manque. Relire donne seulement l’impression de savoir.' },
+        { text: 'Écris trois questions sur ce que tu révises, puis réponds sans regarder.', why: 'Écrire les questions toi-même prépare la vraie épreuve, pas la relecture.' },
+        { text: 'Refais une question de mémoire le lendemain, avant de relire.', why: 'Se souvenir avant de relire fixe mieux qu’une deuxième lecture le même soir.' },
+      ],
+    },
+    {
+      id: 'bloque',
+      words: ['bloque', 'exercice', 'coince'],
+      stages: [
+        { text: 'Écris en une phrase ce qui te bloque exactement.', why: 'Nommer le blocage le réduit à un problème précis, et un problème précis se traite.' },
+        { text: 'Fais seulement le premier pas de l’exercice, puis arrête-toi.', why: 'S’arrêter après le premier pas enlève la peur du reste. Demain, le deuxième sera plus court.' },
+        { text: 'Reprends l’exercice 10 minutes et note ce qui l’a débloqué.', why: 'Noter ce qui débloque donne une méthode à réutiliser au prochain blocage.' },
+      ],
+    },
+    {
+      id: 'expliquer',
+      words: ['explique', 'appris', 'presenter'],
+      stages: [
+        { text: 'Explique une seule idée à voix haute, en trois phrases, sans notes.', why: 'Trois phrases sans notes disent si l’idée est comprise, ou seulement reconnue.' },
+        { text: 'Explique deux idées, puis note la question que tu n’as pas su traiter.', why: 'La question qui bloque vaut plus que la page relue : c’est elle qu’il faut travailler.' },
+        { text: 'Explique le sujet entier en 3 minutes, à quelqu’un ou devant ton téléphone.', why: 'Trois minutes tenues d’un bout à l’autre prouvent que tu sais l’expliquer sans filet.' },
+      ],
+    },
+  ],
+  liens: [
+    {
+      id: 'telephone',
+      words: ['telephone', 'appel', 'connais peu', 'sms'],
+      stages: [
+        { text: 'Envoie un message de deux lignes à une personne que tu connais peu.', why: 'Deux lignes suffisent à rouvrir un lien. Un message envoyé compte plus qu’un appel prévu.' },
+        { text: 'Appelle quelqu’un 3 minutes, sans autre but que de prendre des nouvelles.', why: 'Trois minutes d’appel font plus pour le lien qu’une heure de messages écrits.' },
+        { text: 'Propose un appel ou un café à la personne, avec une date précise.', why: 'Une date précise transforme une intention en rendez-vous. Sans date, rien n’arrive.' },
+      ],
+    },
+    {
+      id: 'famille',
+      words: ['famille', 'table', 'parents', 'maison'],
+      stages: [
+        { text: 'Pose une question ouverte à table et écoute la réponse jusqu’au bout.', why: 'Écouter sans préparer sa réplique change le ton d’un repas plus qu’une phrase apprise.' },
+        { text: 'Raconte une chose de ta journée en trois phrases, sans attendre qu’on te la demande.', why: 'Se rendre visible sans y être invité fait exister la conversation. Trois phrases suffisent.' },
+        { text: 'Relance la conversation une deuxième fois dans la même soirée.', why: 'La deuxième relance change une soirée. La première est déjà faite.' },
+      ],
+    },
+    {
+      id: 'non',
+      words: ['dire non', 'refus', 'non'],
+      stages: [
+        { text: 'Écris la phrase de refus en une ligne, et lis-la à voix haute.', why: 'Dire la phrase une fois seul·e enlève le plus gros du trac. La deuxième fois, ce n’est plus la première.' },
+        { text: 'Dis non à une petite demande aujourd’hui, sans te justifier.', why: 'Un refus court s’apprend mieux qu’un long discours. Tu gardes le droit de ne pas te justifier.' },
+        { text: 'Dis non à une demande importante, et propose autre chose si tu veux.', why: 'Un refus qui propose garde le lien : tu refuses la demande, pas la personne.' },
+      ],
+    },
+  ],
+  metier: [
+    {
+      id: 'reunion',
+      words: ['reunion', 'prise de parole', 'prendre la parole', 'meeting'],
+      stages: [
+        { text: 'Écris la phrase que tu veux dire en réunion, et lis-la à voix haute.', why: 'Une phrase écrite puis dite existe déjà le jour venu. Le trac tombe sur des mots connus.' },
+        { text: 'Prends la parole une fois en réunion, même pour une question courte.', why: 'Une seule prise de parole change ta place dans le groupe. Trois minutes suffisent.' },
+        { text: 'Prépare deux points et dis-les en ouverture de réunion.', why: 'Ouvrir la réunion t’installe avant les autres. Deux points préparés, dix secondes chacun.' },
+      ],
+    },
+    {
+      id: 'candidature',
+      words: ['candidature', 'cv', 'lettre', 'poste'],
+      stages: [
+        { text: 'Écris la première phrase de ta candidature, sans la corriger.', why: 'Une première phrase imparfaite ouvre le fichier. La perfection vient après, jamais avant.' },
+        { text: 'Écris les cinq lignes qui disent pourquoi cette place.', why: 'Cinq lignes précises pèsent plus qu’une page qui parle de toi en général.' },
+        { text: 'Envoie la candidature, même imparfaite.', why: 'Une candidature envoyée apprend plus qu’une version parfaite restée sur ton écran.' },
+      ],
+    },
+    {
+      id: 'question',
+      words: ['question', 'court', 'imprevu'],
+      stages: [
+        { text: 'Réponds à voix haute, en une phrase, à une question qui te met mal à l’aise.', why: 'Une phrase dite une fois enlève l’effet de surprise. Le jour venu, tu reconnais ta voix.' },
+        { text: 'Prépare trois réponses de 20 secondes aux questions qui te bloquent.', why: 'Trois réponses courtes couvrent la plupart des questions dures. Le reste s’improvise.' },
+        { text: 'Réponds sans notes à une question, en 60 secondes, et note ce qui a manqué.', why: 'Soixante secondes révèlent le trou dans ta réponse. La note devient le prochain pas.' },
+      ],
+    },
+  ],
+  creation: [
+    {
+      id: 'page-blanche',
+      words: ['page blanche', 'blanc', 'vierge', 'commencer', 'demarrer'],
+      stages: [
+        { text: 'Écris une phrase volontairement mauvaise pour démarrer.', why: 'Une phrase mauvaise enlève la pression du premier mot. Corriger vient toujours après.' },
+        { text: 'Fais 10 minutes de version laide, sans relire.', why: 'Dix minutes sans relecture produisent plus qu’une heure d’attente d’une bonne idée.' },
+        { text: 'Termine une petite partie et note ce qui reste.', why: 'Finir une partie laisse un projet vivant. La liste de ce qui reste devient le prochain pas.' },
+      ],
+    },
+    {
+      id: 'montrer',
+      words: ['montrer', 'presenter', 'publier', 'exposer'],
+      stages: [
+        { text: 'Montre ce que tu as fait à une personne, sans explication.', why: 'Sans explication, tu vois si le travail parle seul. C’est le seul retour qui compte.' },
+        { text: 'Demande une seule remarque, et ne te défends pas.', why: 'Écouter une remarque sans te défendre apprend plus que trois avis demandés à la hâte.' },
+        { text: 'Montre le travail à trois personnes, dans la même semaine.', why: 'Trois regards font une vraie preuve. Un seul avis peut être un cas particulier.' },
+      ],
+    },
+    {
+      id: 'finir',
+      words: ['finir', 'terminer', 'projet'],
+      stages: [
+        { text: 'Écris la liste des trois choses qui restent.', why: 'Trois lignes rendent la fin visible. Un projet sans liste paraît toujours entier.' },
+        { text: 'Finis la plus petite des trois, aujourd’hui.', why: 'La plus petite finit par être faite. Elle rend le reste plus court.' },
+        { text: 'Fixe une heure pour finir le projet, et note-la.', why: 'Une heure notée engage plus qu’une intention. La fin devient un rendez-vous.' },
+      ],
+    },
+  ],
+}
+
+/** Accents and capitals removed, so "Réunion" and "reunion" read the same. */
+function plain(text: string): string {
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+/** The lens the situation points at, or null when no word fits. */
+export function situationLens(goal: Goal): string | null {
+  const text = plain(goal.situation)
+  const lens = (LENSES[goal.domainId] ?? []).find((it) => it.words.some((word) => text.includes(word)))
+  return lens?.id ?? null
+}
+
+/** The ladder for this quest: the situation's one if a word fits, the domain's otherwise. */
 function stageList(goal: Goal): Gesture[] {
-  return STAGES[goal.domainId] ?? STAGES.esprit!
+  const text = plain(goal.situation)
+  const lens = (LENSES[goal.domainId] ?? []).find((it) => it.words.some((word) => text.includes(word)))
+  return lens?.stages ?? STAGES[goal.domainId] ?? STAGES.esprit!
 }
 
 /**

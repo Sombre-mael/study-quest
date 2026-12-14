@@ -13,7 +13,7 @@ import { gameState, rollChest, warmUpSubjects, XP_PER_TICK } from '../lib/game'
 import { readiness, rebalance } from '../lib/insights'
 import type { Plan } from '../lib/plan'
 import { isOpenGoal } from '../lib/quest'
-import { useDormantReminder } from '../lib/reminder'
+import { remindersAllowed, useDormantReminder } from '../lib/reminder'
 import { playSound, setSoundsEnabled } from '../lib/sound'
 import { navigate, useRoute } from '../lib/router'
 import { useStoragePersistence } from '../lib/storage'
@@ -410,7 +410,7 @@ export function App() {
   } else if (path === '/stats') {
     page = (
       <main id="main" className="relative z-10 flex flex-1 flex-col">
-        <StatsPage items={items} log={log} settings={settings} today={today} onPlan={openPlan} />
+        <StatsPage items={items} log={log} settings={settings} quest={quest} today={today} onPlan={openPlan} />
       </main>
     )
   } else if (path === '/quests') {
@@ -600,6 +600,7 @@ export function App() {
         <SettingsDialog
           open={settingsOpen}
           settings={settings}
+          remindersReady={remindersAllowed({ quest, items, today })}
           onClose={() => setSettingsOpen(false)}
           onSave={(s: Settings) => {
             dispatch({ type: 'settings', patch: s })

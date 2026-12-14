@@ -13,6 +13,7 @@ import { StatTile } from '../components/StatTile'
 import { SubjectChip } from '../components/SubjectChip'
 import { ReadinessMeter } from '../components/ReadinessMeter'
 import { copy, type Item, type LogEntry, type Settings } from '../data'
+import type { Quest } from '../lib/quest'
 import { cx } from '../lib/cx'
 import { addDays, dayLabel, dayRange, diffDays, fromISO, longDayLabel, type ISODate } from '../lib/dates'
 import { formatDuration } from '../lib/format'
@@ -29,12 +30,15 @@ export function StatsPage({
   items,
   log,
   settings,
+  quest,
   today,
   onPlan,
 }: {
   items: Item[]
   log: LogEntry[]
   settings: Settings
+  /** The quests, for the three counts that matter more than minutes. */
+  quest: Quest
   today: ISODate
   onPlan: () => void
 }) {
@@ -68,6 +72,15 @@ export function StatsPage({
   const last14 = dayRange(addDays(today, -13), today)
   const studiedDays = new Set(log.map((l) => l.date))
 
+  // Three counts, and only three. A notification opened is not one of them.
+  const created = quest.goals.length
+  const held = quest.goals.reduce(
+    (sum, goal) =>
+      sum + goal.attempts.filter((attempt) => attempt.outcome === 'worked').length + goal.steps.filter((step) => step.doneAt !== null).length,
+    0,
+  )
+  const said = quest.goals.reduce((sum, goal) => sum + goal.attempts.filter((attempt) => attempt.note.length > 0).length, 0)
+
   return (
     <PageShell>
       <PageHeader
@@ -100,6 +113,28 @@ export function StatsPage({
           caption={next ? `${next.title}, ${dayLabel(next.date)}` : 'Aucune échéance planifiée'}
         />
       </div>
+
+      <Panel
+        title="Ce qui est vraiment arrivé"
+        className="mt-3.5"
+        action={<span className="text-[13px] text-ink-soft">depuis le début</span>}
+      >
+        <ul className="grid grid-cols-3 gap-2">
+          {[
+            { value: created, one: 'quête écrite', many: 'quêtes écrites' },
+            { value: held, one: 'pas tenu', many: 'pas tenus' },
+            { value: said, one: 'retour écrit', many: 'retours écrits' },
+          ].map((count) => (
+            <li key={count.many} className="border-2 border-[#10201f]/15 bg-[#fff8e6] px-2 py-2.5 text-center">
+              <p className="font-display text-[20px] leading-none text-teal-900 tabular-nums">{count.value}</p>
+              <p className="mt-1.5 text-[11.5px] leading-[1.25] text-ink-soft">{count.value === 1 ? count.one : count.many}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[12px] leading-[1.45] text-ink-soft">
+          Une notification ouverte ne compte pas ici. Seuls comptent les gestes tenus et les retours que tu as écrits.
+        </p>
+      </Panel>
 
       {/* `grid-cols-1` is minmax(0,1fr): the implicit column would grow to the
           longest test title and push the whole page sideways on a phone. */}

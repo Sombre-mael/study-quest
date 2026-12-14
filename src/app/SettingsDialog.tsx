@@ -48,11 +48,14 @@ export function SettingsDialog({
   settings,
   onClose,
   onSave,
+  remindersReady,
 }: {
   open: boolean
   settings: Settings
   onClose: () => void
   onSave: (s: Settings) => void
+  /** False until a first gesture exists or a session is planned. */
+  remindersReady: boolean
 }) {
   const [draft, setDraft] = useState(settings)
   const [notice, setNotice] = useState('')
@@ -225,6 +228,16 @@ export function SettingsDialog({
         <FieldGroup label="Pause">
           <Segmented name="Pause" value={draft.breakMinutes} options={breakOptions} onChange={(v) => setDraft((d) => ({ ...d, breakMinutes: v }))} format={(v) => `${v} min`} />
         </FieldGroup>
+
+        {!remindersReady && (
+          <div className="border-2 border-[#10201f]/20 bg-[#eef6f5] p-3">
+            <p className="text-[13.5px] font-semibold text-ink">Ton premier pas d’abord</p>
+            <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
+              Aucun rappel ne part avant ton premier geste, ou avant une séance prévue. Un rappel qui n’a rien à nommer ne fait qu’interrompre :
+              fais un pas, puis reviens ici.
+            </p>
+          </div>
+        )}
 
         <FieldGroup label="Rappel quotidien" hint={draft.remindDaily ? `Chaque jour à ${draft.remindHour} h` : 'Désactivé'}>
           <div className="border-2 border-[#10201f]/15 bg-[#fff8e6] p-3">
