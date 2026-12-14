@@ -119,15 +119,18 @@ export function StatsPage({
         className="mt-3.5"
         action={<span className="text-[13px] text-ink-soft">depuis le début</span>}
       >
-        <ul className="grid grid-cols-3 gap-2">
+        <ul className="grid gap-2 sm:grid-cols-3">
           {[
             { value: created, one: 'quête écrite', many: 'quêtes écrites' },
             { value: held, one: 'pas tenu', many: 'pas tenus' },
             { value: said, one: 'retour écrit', many: 'retours écrits' },
           ].map((count) => (
-            <li key={count.many} className="border-2 border-[#10201f]/15 bg-[#fff8e6] px-2 py-2.5 text-center">
+            <li
+              key={count.many}
+              className="flex items-baseline justify-between gap-2 border-2 border-[#10201f]/15 bg-[#fff8e6] px-2.5 py-2 sm:block sm:text-center"
+            >
               <p className="font-display text-[20px] leading-none text-teal-900 tabular-nums">{count.value}</p>
-              <p className="mt-1.5 text-[11.5px] leading-[1.25] text-ink-soft">{count.value === 1 ? count.one : count.many}</p>
+              <p className="text-[12.5px] leading-[1.25] text-ink-soft sm:mt-1.5 sm:text-[11.5px]">{count.value === 1 ? count.one : count.many}</p>
             </li>
           ))}
         </ul>
