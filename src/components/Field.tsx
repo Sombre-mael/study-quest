@@ -19,9 +19,10 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
       : children
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-baseline justify-between text-[13px] font-medium text-ink-soft">
+      {/* On a phone the hint goes under the label instead of squeezing it. */}
+      <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] font-medium text-ink-soft">
         {label}
-        {hint && <span className="font-normal text-ink-soft">{hint}</span>}
+        {hint && <span className="font-normal text-ink-soft max-sm:basis-full">{hint}</span>}
       </span>
       {control}
       {error && (
@@ -37,9 +38,9 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 export function FieldGroup({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <div role="group" aria-label={label}>
-      <span className="mb-1.5 flex items-baseline justify-between text-[13px] font-medium text-ink-soft">
+      <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] font-medium text-ink-soft">
         {label}
-        {hint && <span className="font-normal text-ink-soft">{hint}</span>}
+        {hint && <span className="font-normal text-ink-soft max-sm:basis-full">{hint}</span>}
       </span>
       {children}
     </div>
