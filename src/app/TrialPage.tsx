@@ -9,7 +9,7 @@ import { Tag, TagItem, TagList } from '../components/Tag'
 import { subjectIcons, type Item, type LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
 import { cx } from '../lib/cx'
-import { addDays, dayRange, fromISO, longDayLabel } from '../lib/dates'
+import { addDays, dayRange, fromISO, longDayLabel, type ISODate } from '../lib/dates'
 import {
   ALL_WEEKDAYS,
   applyPlay,
@@ -63,6 +63,14 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
   const notion = useMemo(() => world.zones.flatMap((zone) => zone.notions).find((n) => n.id === notionId), [world, notionId])
   const zone = notion ? world.zones.find((z) => z.id === notion.zoneId) : undefined
   const goal = notion?.goalId ? quest.goals.find((g) => g.id === notion.goalId) : undefined
+  // The next échéance planned for this quest: the planner writes its date on
+  // the échéance itself, so the quest can show it here.
+  const deadline = useMemo(() => {
+    if (!goal) return undefined
+    return items
+      .filter((it) => it.kind === 'test' && it.goalId === goal.id && it.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date))[0]?.date as ISODate | undefined
+  }, [goal, items, today])
   const [stage, setStage] = useState<Stage>({ kind: 'prep' })
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
@@ -156,7 +164,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 
   return (
     <PageShell>
-      <TrialHeader notion={notion} zone={zone} goal={goal} today={today} />
+      <TrialHeader notion={notion} zone={zone} goal={goal} today={today} deadline={deadline} />
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-5">
@@ -639,7 +647,20 @@ function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange:
   )
 }
 
-function TrialHeader({ notion, zone, goal, today }: { notion: Notion; zone: Zone; goal?: Goal; today: string }) {
+function TrialHeader({
+  notion,
+  zone,
+  goal,
+  today,
+  deadline,
+}: {
+  notion: Notion
+  zone: Zone
+  goal?: Goal
+  today: string
+  /** The next échéance this quest serves, from the planner. */
+  deadline?: ISODate
+}) {
   const tint = zone.color ?? '#94a3a2'
   const Icon = zone.icon ? subjectIcons[zone.icon as keyof typeof subjectIcons] : Compass
   return (
@@ -656,6 +677,12 @@ function TrialHeader({ notion, zone, goal, today }: { notion: Notion; zone: Zone
       </div>
       <h1 className="mt-2 font-display text-[clamp(18px,5vw,26px)] leading-[1.35] text-white">{notion.title}</h1>
       {goal?.identity && <p className="mt-1 text-[13.5px] text-white/80">Devenir : {goal.identity}</p>}
+      {deadline && (
+        <p className="mt-1.5 inline-flex items-center gap-1.5 border-2 border-[#ffd166]/60 bg-[#ffd166]/12 px-2 py-1 text-[12.5px] font-semibold text-white">
+          <CalendarDays className="size-3.5" aria-hidden />
+          Échéance le {longDayLabel(deadline)}
+        </p>
+      )}
       {goal?.nextAction && (
         <p className="mt-2 inline-flex flex-wrap items-baseline gap-2 border-2 border-[#ffd166]/60 bg-[#ffd166]/12 px-2.5 py-1.5 text-[13.5px] text-white">
           <span className="font-display text-[9px] tracking-[0.1em] text-[#ffd166] uppercase">Prochaine action</span>

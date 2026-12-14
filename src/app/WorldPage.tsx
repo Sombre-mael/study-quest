@@ -194,7 +194,7 @@ export function WorldPage({ items, log, quest, today, onSaveQuest }: {
               case 'quetes':
                 return (
                   <div key={id} className="grid gap-5 lg:col-span-2">
-                    <GoalsPanel quest={quest} notions={goalNotions} today={today} onSaveQuest={onSaveQuest} />
+                    <GoalsPanel quest={quest} notions={goalNotions} items={items} today={today} onSaveQuest={onSaveQuest} />
                     <ClosedQuests quest={quest} onSaveQuest={onSaveQuest} />
                   </div>
                 )
@@ -478,9 +478,11 @@ function GoalForm({
 }
 
 /** The only place an objective is written. One goal, one quest. */
-function GoalsPanel({ quest, notions, today, onSaveQuest }: {
+function GoalsPanel({ quest, notions, items, today, onSaveQuest }: {
   quest: Quest
   notions: Map<string, Notion>
+  /** The planner's cards, so a quest can show the échéance it serves. */
+  items: Item[]
   today: string
   onSaveQuest: (quest: Quest) => void
 }) {
@@ -520,6 +522,10 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
             const state = notion?.state ?? 'fog'
             const tile = TILE[state]
             const steps = stepProgress(goal)
+            // The next échéance this quest serves, if the planner holds one.
+            const nextTest = items
+              .filter((it) => it.kind === 'test' && it.goalId === goal.id && it.date >= today)
+              .sort((a, b) => a.date.localeCompare(b.date))[0]
             const paused = goal.status === 'paused'
             const late = daysLate(goal, today)
             return (
@@ -534,6 +540,12 @@ function GoalsPanel({ quest, notions, today, onSaveQuest }: {
                   <div className="min-w-0">
                     <p className="text-[14.5px] leading-[1.3] font-semibold">{goal.title}</p>
                     {goal.identity && <p className="mt-0.5 text-[12.5px] text-ink-soft">Devenir : {goal.identity}</p>}
+                    {nextTest && (
+                      <p className="mt-1 inline-flex items-center gap-1.5 border-2 border-[#10201f]/20 bg-[#fff8e6] px-1.5 py-0.5 text-[11.5px] font-semibold">
+                        <CalendarCheck className="size-3.5" aria-hidden />
+                        Échéance le {longDayLabel(nextTest.date)}
+                      </p>
+                    )}
                   </div>
                   <span className="shrink-0 border-2 border-[#10201f]/20 px-1.5 py-0.5 font-display text-[9px] tracking-[0.06em] text-ink-soft">
                     {GOAL_STATUS[goal.status]}

@@ -37,6 +37,8 @@ export function buildPlan(input: PlanInput): Plan {
     id: testId,
     kind: 'test',
     subject,
+    // The date itself belongs to the quest, so the quest can show it.
+    goalId: input.goalId,
     title: input.title.trim() || `Échéance · ${name}`,
     minutes: 0,
     date: testDate,

@@ -56,7 +56,7 @@ export function ItemDialog({
     onSave(
       {
         subject,
-        goalId: isTest ? undefined : goalId || undefined,
+        goalId: goalId || undefined,
         title: title.trim() || fallback,
         subtitle: subtitle.trim() || undefined,
         minutes: isTest ? 0 : minutes,
@@ -115,23 +115,23 @@ export function ItemDialog({
             <FieldGroup label="Durée" hint={formatDuration(minutes)}>
               <Segmented name="Durée" value={minutes} options={options} onChange={setMinutes} format={(v) => (v < 60 ? `${v} min` : formatDuration(v))} />
             </FieldGroup>
-            {goals.length > 0 && (
-              <Field label="Objectif" hint="Facultatif">
-                <select
-                  value={goalId}
-                  onChange={(e) => setGoalId(e.target.value)}
-                  className="h-11 w-full rounded-[2px] border-2 border-[#10201f] bg-white px-2 text-[14px] text-ink"
-                >
-                  <option value="">Aucune — cette séance va au terrain</option>
-                  {goals.map((goal) => (
-                    <option key={goal.id} value={goal.id}>
-                      {goal.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
           </>
+        )}
+        {goals.length > 0 && (
+          <Field label={isTest ? 'Quête servie' : 'Objectif'} hint="Facultatif">
+            <select
+              value={goalId}
+              onChange={(e) => setGoalId(e.target.value)}
+              className="h-11 w-full rounded-[2px] border-2 border-[#10201f] bg-white px-2 text-[14px] text-ink"
+            >
+              <option value="">{isTest ? 'Aucune — cette date reste dans le planning' : 'Aucune — cette séance va au terrain'}</option>
+              {goals.map((goal) => (
+                <option key={goal.id} value={goal.id}>
+                  {goal.title}
+                </option>
+              ))}
+            </select>
+          </Field>
         )}
         <Field label="Jour">
           <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} required />
