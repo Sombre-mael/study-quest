@@ -247,7 +247,7 @@ export function SettingsDialog({
                   <p className="text-[13.5px] font-semibold text-ink">Rappel du jour</p>
                   <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">Chaque jour à {draft.remindHour} h, pour faire ton premier pas.</p>
                   <Why>
-                    Un rappel à l’heure que tu choisis. Il compte les jours d’affilée et les minutes qui manquent, et se tait le jour où tu as déjà étudié.
+                    Il nomme la séance du jour ou les minutes de ton prochain pas, et se tait le jour où tu as déjà étudié.
                   </Why>
                 </div>
                 <Switch on={draft.remindDaily} label="Rappel du jour" busy={busy === 'daily'} onToggle={() => void toggleDaily()} />

@@ -598,7 +598,7 @@ function GoalsPanel({ quest, notions, items, today, onSaveQuest }: {
                       <Flame className="size-3.5" aria-hidden />
                       {(() => {
                         const run = ritualStreak(goal.ritual, today)
-                        return run > 0 ? `rituel : ${run} j d’affilée` : 'rituel à relancer'
+                        return run > 0 ? `rituel : ${run} jour${run > 1 ? 's' : ''} coché${run > 1 ? 's' : ''}` : 'rituel à reprendre'
                       })()}
                     </span>
                   )}

@@ -71,10 +71,10 @@ export function StreakNudge({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] leading-tight font-semibold">
-            Série de {days} {days === 1 ? 'jour' : 'jours'} — elle s’éteint à minuit
+            Ton prochain pas t’attend aujourd’hui
           </p>
           <p className={`text-[11.5px] leading-tight ${note ? 'text-[#b45309]' : 'text-ink-soft'}`}>
-            {note || 'Un rappel chaque soir : tu ne perdras plus une série par oubli.'}
+            {note || 'Un rappel chaque soir pour t’aider à faire ton premier pas.'}
           </p>
         </div>
         <Button size="sm" disabled={busy} onClick={() => void ask()} className="shrink-0">

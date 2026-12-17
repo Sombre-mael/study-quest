@@ -14,8 +14,8 @@ import { Link } from '../lib/router'
 export function GameHud({ game }: { game: GameState }) {
   const { level, streak } = game
   const shields = game.shields.available
-  const gel = `${shields} gel${shields > 1 ? 's' : ''} de série`
-  const label = `Niveau ${level.level}, ${level.rank}. ${level.into} XP sur ${level.span} avant le niveau ${level.level + 1}. Série de ${streak.days} jours. ${gel}. Objectif du jour : ${game.goal.minutes} minutes sur ${game.goal.target}${game.chest.available ? ', coffre à ouvrir' : ''}. Ouvrir le journal de jeu.`
+  const boucliers = `${shields} bouclier${shields > 1 ? 's' : ''}`
+  const label = `Niveau ${level.level}, ${level.rank}. ${level.into} XP sur ${level.span} avant le niveau ${level.level + 1}. ${streak.days} jour${streak.days > 1 ? 's' : ''} de suite. ${boucliers}. Objectif du jour : ${game.goal.minutes} minutes sur ${game.goal.target}${game.chest.available ? ', coffre à ouvrir' : ''}. Ouvrir le journal de jeu.`
   return (
     <>
       <Link
@@ -56,7 +56,7 @@ export function GameHud({ game }: { game: GameState }) {
             'inline-flex items-center gap-1 text-[11.5px] font-semibold tabular-nums',
             shields > 0 ? 'text-[#bfeee7]' : 'text-white/45',
           )}
-          title={shields > 0 ? `${gel} : ta série survivra à un jour manqué` : 'Aucun gel de série : un bouclier tous les 7 jours d’affilée'}
+          title={shields > 0 ? `${boucliers} : un jour manqué ne coupe pas tes jours de suite` : 'Aucun bouclier : un bouclier tous les 7 jours d’étude'}
         >
           <Shield size={13} aria-hidden />
           {shields}

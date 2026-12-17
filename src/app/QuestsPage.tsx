@@ -112,7 +112,7 @@ export function QuestsPage({
           </div>
 
           <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-            <MiniStat icon={Flame} label="Série" value={`${streak.days} j`} note={`bonus ×${boost}`} />
+            <MiniStat icon={Flame} label="Jours de suite" value={`${streak.days} j`} note={`bonus ×${boost}`} />
             <MiniStat icon={Check} label="Défis" value={`${cleared}/${game.quests.length}`} note="aujourd’hui" />
             <MiniStat icon={Trophy} label="Badges" value={`${earned}/${badges.length}`} note="obtenus" />
           </div>
@@ -142,7 +142,7 @@ export function QuestsPage({
             <p className="mt-2 text-[12.5px] text-ink-soft">
               {game.goal.done
                 ? game.chest.opened
-                  ? 'Coffre ouvert. Reviens demain : ta série se joue tous les jours.'
+                  ? 'Coffre ouvert. Reviens demain pour ton prochain coffre.'
                   : 'Ton coffre t’attend : ouvre-le pour un bonus d’XP aléatoire.'
                 : game.goal.minutes === 0
                   ? 'Astuce : lance une séance de 5 minutes. Commencer est la partie la plus dure.'
@@ -177,7 +177,7 @@ export function QuestsPage({
 
       <Panel
         className="mt-3.5"
-        title="Gel de série"
+        title="Boucliers"
         action={
           <span className="text-[13px] text-ink-soft tabular-nums">
             {game.shields.available} / {MAX_STREAK_SHIELDS} boucliers
@@ -197,12 +197,12 @@ export function QuestsPage({
           <div className="min-w-[220px] flex-1">
             <p className="text-[14.5px] font-medium">
               {game.shields.available > 0
-                ? `${game.shields.available} bouclier${game.shields.available > 1 ? 's' : ''} prêt${game.shields.available > 1 ? 's' : ''} à sauver ta série.`
+                ? `${game.shields.available} bouclier${game.shields.available > 1 ? 's' : ''} prêt${game.shields.available > 1 ? 's' : ''} à protéger un jour manqué.`
                 : 'Aucun bouclier pour l’instant.'}
             </p>
             <p className="mt-0.5 text-[12.5px] leading-[1.5] text-ink-soft">
-              Un bouclier tous les {STREAK_DAYS_PER_SHIELD} jours d’affilée, {MAX_STREAK_SHIELDS} au maximum. Il se dépense tout seul le jour où tu
-              ne révises pas : ta série continue, mais ce jour ne compte pas.
+              Un bouclier tous les {STREAK_DAYS_PER_SHIELD} jours d’étude, {MAX_STREAK_SHIELDS} au maximum. Il se dépense seul le jour où tu
+              n’étudies pas : ce jour ne coupe pas ton élan.
             </p>
           </div>
 

@@ -92,11 +92,11 @@ export function StatsPage({
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <StatTile label="Révisé" icon={<Clock />} value={total ? formatDuration(total) : '0 min'} caption={range === 'Tout' ? 'Depuis le début' : `Sur les ${range === 'Semaine' ? '7' : '30'} derniers jours`} />
         <StatTile
-          label="Série"
+          label="Jours de suite"
           icon={<Flame />}
           delay={0.05}
           value={`${s.days} ${s.days === 1 ? 'jour' : 'jours'}`}
-          caption={s.days === 0 ? 'Révise aujourd’hui pour en lancer une' : s.studiedToday ? 'Journée d’aujourd’hui incluse' : 'Révise aujourd’hui pour la garder'}
+          caption={s.days === 0 ? 'Étudie aujourd’hui pour commencer' : s.studiedToday ? 'Journée d’aujourd’hui incluse' : 'Étudie aujourd’hui pour continuer'}
         >
           <div className="flex gap-[3px]" role="img" aria-label={`Jours travaillés : ${last14.filter((d) => studiedDays.has(d)).length} sur les 14 derniers`}>
             {last14.map((d) => (

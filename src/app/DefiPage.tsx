@@ -612,7 +612,7 @@ function GainedList({ run, days }: { run: DefiRun | null; days: DefiDay[] }) {
       )}
       <p className="mt-3 flex items-start gap-1.5 border-t-2 border-line pt-3 text-[12px] leading-[1.4] text-ink-soft">
         <Compass className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Les jours s’enchaînent ; la série ne décide rien.
+        Chaque scène compte pour elle-même ; rien ne se perd si tu manques un jour.
       </p>
     </section>
   )

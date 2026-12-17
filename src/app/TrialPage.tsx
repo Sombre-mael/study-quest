@@ -427,9 +427,9 @@ function RitualCard({
         {ritual && (
           <span className="text-[12px] text-ink-soft">
             {streak > 0
-              ? `${streak} jour${streak > 1 ? 's' : ''} d’affilée`
+              ? `${streak} jour${streak > 1 ? 's' : ''} coché${streak > 1 ? 's' : ''} de suite`
               : ritual.days.length > 0
-                ? 'série à relancer'
+                ? 'à reprendre'
                 : 'pas encore commencé'}
           </span>
         )}
@@ -438,7 +438,7 @@ function RitualCard({
       {!ritual ? (
         <>
           <p className="mt-2 max-w-[52ch] text-[13px] leading-[1.45] text-ink-soft">
-            Un geste à répéter chaque jour, sans date de fin. Coche-le le soir : la série se construit toute seule.
+            Un geste à répéter chaque jour, sans date de fin. Coche-le le soir : tu vois tes jours cochés.
           </p>
           <form
             className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
@@ -555,7 +555,7 @@ function RitualCard({
                 Enregistrer
               </Button>
             </form>
-            <p className="mt-1 text-[11.5px] text-ink-soft">Les jours déjà cochés et la série restent en place.</p>
+            <p className="mt-1 text-[11.5px] text-ink-soft">Les jours déjà cochés restent en place.</p>
           </details>
 
           <details className="mt-2 border-t-2 border-line pt-2">
