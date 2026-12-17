@@ -209,11 +209,11 @@ export const defaultTarget = 180
 /** Study in the weeks before a test counts towards its readiness. */
 export const readinessWindowDays = 21
 
-/** Study techniques the planner cycles through, first session to last. */
+/** Gestures the planner cycles through, first session to last. */
 export const techniques = {
-  first: ['repérage', 'premier jet'],
-  middle: ['répétition', 'points faibles', 'essai court'],
-  last: ['mise en situation', 'répétition complète'],
+  first: ['repérer l’essentiel', 'écrire un premier jet'],
+  middle: ['répéter à voix haute', 'revoir un point faible', 'refaire sans notes'],
+  last: ['essai chronométré', 'répétition complète'],
 }
 
 export const durationOptions = [15, 20, 30, 45, 60, 90]
