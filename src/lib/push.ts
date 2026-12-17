@@ -81,7 +81,7 @@ export async function pushStatus(): Promise<PushStatus> {
   return 'on'
 }
 
-type SubscribeInput = {
+export type SubscribeInput = {
   /** YYYY-MM-DD, or null to clear the sleeping-quest queue. Omit to leave it be. */
   remindOn?: string | null
   title?: string

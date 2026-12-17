@@ -13,7 +13,7 @@ import { gameState, rollChest, warmUpSubjects, XP_PER_TICK } from '../lib/game'
 import { readiness, rebalance } from '../lib/insights'
 import type { Plan } from '../lib/plan'
 import { isOpenGoal } from '../lib/quest'
-import { remindersAllowed, useDormantReminder } from '../lib/reminder'
+import { dormantAllowed, useDormantReminder } from '../lib/reminder'
 import { playSound, setSoundsEnabled } from '../lib/sound'
 import { navigate, useRoute } from '../lib/router'
 import { useStoragePersistence } from '../lib/storage'
@@ -600,7 +600,7 @@ export function App() {
         <SettingsDialog
           open={settingsOpen}
           settings={settings}
-          remindersReady={remindersAllowed({ quest, items, today })}
+          dormantReady={dormantAllowed({ quest, items, today })}
           onClose={() => setSettingsOpen(false)}
           onSave={(s: Settings) => {
             dispatch({ type: 'settings', patch: s })

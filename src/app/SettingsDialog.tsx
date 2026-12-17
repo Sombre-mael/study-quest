@@ -48,14 +48,14 @@ export function SettingsDialog({
   settings,
   onClose,
   onSave,
-  remindersReady,
+  dormantReady,
 }: {
   open: boolean
   settings: Settings
   onClose: () => void
   onSave: (s: Settings) => void
   /** False until a first gesture exists or a session is planned. */
-  remindersReady: boolean
+  dormantReady: boolean
 }) {
   const [draft, setDraft] = useState(settings)
   const [notice, setNotice] = useState('')
@@ -229,16 +229,6 @@ export function SettingsDialog({
           <Segmented name="Pause" value={draft.breakMinutes} options={breakOptions} onChange={(v) => setDraft((d) => ({ ...d, breakMinutes: v }))} format={(v) => `${v} min`} />
         </FieldGroup>
 
-        {!remindersReady && (
-          <div className="border-2 border-[#10201f]/20 bg-[#eef6f5] p-3">
-            <p className="text-[13.5px] font-semibold text-ink">Ton premier pas d’abord</p>
-            <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
-              Aucun rappel ne part avant ton premier geste, ou avant une séance prévue. Un rappel qui n’a rien à nommer ne fait qu’interrompre :
-              fais un pas, puis reviens ici.
-            </p>
-          </div>
-        )}
-
         <FieldGroup label="Rappel quotidien" hint={draft.remindDaily ? `Chaque jour à ${draft.remindHour} h` : 'Désactivé'}>
           <div className="border-2 border-[#10201f]/15 bg-[#fff8e6] p-3">
             <div className="flex items-start gap-3">
@@ -314,6 +304,15 @@ export function SettingsDialog({
               </div>
               <Switch on={draft.remindDormant} label="Rappel quand une quête dort" busy={busy === 'dormant'} onToggle={() => void toggleDormant()} />
             </div>
+            {!dormantReady && (
+              <div className="mt-3 border-2 border-[#10201f]/20 bg-[#eef6f5] p-3">
+                <p className="text-[13.5px] font-semibold text-ink">Ton premier pas d’abord</p>
+                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
+                  Ce rappel-ci attend ton premier geste, ou une séance prévue : une quête jamais commencée n’a rien à rappeler. Le rappel quotidien et le
+                  rattrapage du soir marchent déjà.
+                </p>
+              </div>
+            )}
             <p className="mt-2 text-[11.5px] text-ink-soft">{stateLine}</p>
             {status === 'on' && (
               <Button variant="ghost" size="sm" className="mt-2" disabled={busy !== null} onClick={() => void testReminder()}>
