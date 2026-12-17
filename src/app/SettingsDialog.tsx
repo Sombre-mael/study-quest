@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
@@ -42,7 +42,17 @@ function Switch({
   )
 }
 
-/** Daily limit, the focus timer's rhythm, and the two reminders. */
+/** The long explanation, one tap away. Closed by default. */
+function Why({ children }: { children: ReactNode }) {
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer text-[12px] font-medium text-ink-soft underline-offset-[3px] hover:text-ink hover:underline">Pourquoi ?</summary>
+      <p className="mt-1 text-[12px] leading-[1.45] text-ink-soft">{children}</p>
+    </details>
+  )
+}
+
+/** Daily limit, the focus timer's rhythm, and the three reminders. */
 export function SettingsDialog({
   open,
   settings,
@@ -199,7 +209,7 @@ export function SettingsDialog({
       open={open}
       onClose={onClose}
       title="Réglages du planning"
-      description="Une limite quotidienne signale les journées trop chargées ; l’objectif du jour débloque le coffre. Le minuteur découpe chaque séance en blocs avec des pauses."
+      description="Limite quotidienne, objectif du jour, minuteur et rappels."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} className="ml-auto">
@@ -219,7 +229,7 @@ export function SettingsDialog({
             format={(v) => (v ? formatDuration(v).replace(' min', ' min') : 'Aucune')}
           />
         </FieldGroup>
-        <FieldGroup label="Objectif du jour" hint="Atteindre cet objectif débloque le coffre du jour">
+        <FieldGroup label="Objectif du jour" hint="Débloque le coffre du jour">
           <Segmented name="Objectif du jour" value={draft.dailyGoal} options={dailyGoalOptions} onChange={(v) => setDraft((d) => ({ ...d, dailyGoal: v }))} format={(v) => `${v} min`} />
         </FieldGroup>
         <FieldGroup label="Bloc de concentration">
@@ -229,53 +239,96 @@ export function SettingsDialog({
           <Segmented name="Pause" value={draft.breakMinutes} options={breakOptions} onChange={(v) => setDraft((d) => ({ ...d, breakMinutes: v }))} format={(v) => `${v} min`} />
         </FieldGroup>
 
-        <FieldGroup label="Rappel quotidien" hint={draft.remindDaily ? `Chaque jour à ${draft.remindHour} h` : 'Désactivé'}>
-          <div className="border-2 border-[#10201f]/15 bg-[#fff8e6] p-3">
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold text-ink">Ta série t’attend</p>
-                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
-                  Un rappel à l’heure que tu choisis. Il compte les jours d’affilée et les minutes qui manquent, et se tait le jour où tu as déjà étudié.
-                </p>
+        <FieldGroup label="Rappels">
+          <div className="divide-y-2 divide-[#10201f]/10 border-2 border-[#10201f]/15 bg-[#fff8e6]">
+            <div className="p-3">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold text-ink">Rappel du jour</p>
+                  <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">Chaque jour à {draft.remindHour} h, pour garder ta série.</p>
+                  <Why>
+                    Un rappel à l’heure que tu choisis. Il compte les jours d’affilée et les minutes qui manquent, et se tait le jour où tu as déjà étudié.
+                  </Why>
+                </div>
+                <Switch on={draft.remindDaily} label="Rappel du jour" busy={busy === 'daily'} onToggle={() => void toggleDaily()} />
               </div>
-              <Switch on={draft.remindDaily} label="Rappel quotidien" busy={busy === 'daily'} onToggle={() => void toggleDaily()} />
+              {draft.remindDaily && (
+                <div className="mt-3">
+                  <Segmented
+                    name="Heure du rappel"
+                    value={draft.remindHour}
+                    options={reminderHourOptions}
+                    onChange={(v) => setDraft((d) => ({ ...d, remindHour: v }))}
+                    format={(v) => `${v} h`}
+                  />
+                </div>
+              )}
             </div>
-            {draft.remindDaily && (
-              <div className="mt-3">
-                <Segmented
-                  name="Heure du rappel"
-                  value={draft.remindHour}
-                  options={reminderHourOptions}
-                  onChange={(v) => setDraft((d) => ({ ...d, remindHour: v }))}
-                  format={(v) => `${v} h`}
-                />
-              </div>
-            )}
-          </div>
-        </FieldGroup>
 
-        <FieldGroup label="Rattrapage du soir" hint={draft.remindCatchUp ? `Chaque jour à ${draft.catchUpHour} h` : 'Désactivé'}>
-          <div className="border-2 border-[#10201f]/15 bg-[#fff8e6] p-3">
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold text-ink">La dernière porte de la journée</p>
-                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
-                  Un second rappel, le soir, seulement quand rien n’a encore été étudié. Deux notifications par jour au maximum, jamais après 21 h 30.
-                </p>
+            <div className="p-3">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold text-ink">Rattrapage du soir</p>
+                  <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">À {draft.catchUpHour} h, si rien n’a été étudié ce jour-là.</p>
+                  <Why>
+                    Un second rappel, le soir, seulement quand rien n’a encore été étudié. Deux notifications par jour au maximum, jamais après 21 h 30.
+                  </Why>
+                </div>
+                <Switch on={draft.remindCatchUp} label="Rattrapage du soir" busy={busy === 'catchup'} onToggle={() => void toggleCatchUp()} />
               </div>
-              <Switch on={draft.remindCatchUp} label="Rattrapage du soir" busy={busy === 'catchup'} onToggle={() => void toggleCatchUp()} />
+              {draft.remindCatchUp && (
+                <div className="mt-3">
+                  <Segmented
+                    name="Heure du rattrapage"
+                    value={draft.catchUpHour}
+                    options={catchUpHourOptions}
+                    onChange={(v) => setDraft((d) => ({ ...d, catchUpHour: v }))}
+                    format={(v) => `${v} h`}
+                  />
+                </div>
+              )}
             </div>
-            {draft.remindCatchUp && (
-              <div className="mt-3">
-                <Segmented
-                  name="Heure du rattrapage"
-                  value={draft.catchUpHour}
-                  options={catchUpHourOptions}
-                  onChange={(v) => setDraft((d) => ({ ...d, catchUpHour: v }))}
-                  format={(v) => `${v} h`}
-                />
+
+            <div className="p-3">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold text-ink">Quand une quête dort</p>
+                  <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">Après 12 jours sans le moindre geste.</p>
+                  <Why>
+                    Une notification après 12 jours sans le moindre acte — une par jour au plus, et une même quête n’est rappelée qu’une fois par semaine.
+                  </Why>
+                </div>
+                <Switch on={draft.remindDormant} label="Rappel quand une quête dort" busy={busy === 'dormant'} onToggle={() => void toggleDormant()} />
               </div>
-            )}
+              {!dormantReady && (
+                <div className="mt-3 border-2 border-[#10201f]/20 bg-[#eef6f5] p-3">
+                  <p className="text-[13.5px] font-semibold text-ink">Ton premier pas d’abord</p>
+                  <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
+                    Ce rappel-ci attend ton premier geste, ou une séance prévue : une quête jamais commencée n’a rien à rappeler. Le rappel quotidien et le
+                    rattrapage du soir marchent déjà.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-3">
+              <p className="text-[11.5px] text-ink-soft">{stateLine}</p>
+              {status === 'on' && (
+                <Button variant="ghost" size="sm" className="mt-2" disabled={busy !== null} onClick={() => void testReminder()}>
+                  Envoyer un rappel de test
+                </Button>
+              )}
+              {test && (
+                <p role="status" className={cx('mt-1.5 text-[12.5px] font-medium', test.ok ? 'text-[#166534]' : 'text-[#b91c1c]')}>
+                  {test.ok ? 'Rappel de test envoyé.' : test.reason}
+                </p>
+              )}
+              {notice && (
+                <p role="status" className="mt-2 text-[12.5px] font-medium text-[#b91c1c]">
+                  {notice}
+                </p>
+              )}
+            </div>
           </div>
         </FieldGroup>
 
@@ -284,51 +337,13 @@ export function SettingsDialog({
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[13.5px] font-semibold text-ink">Le son de l’app</p>
-                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
-                  Des sons courts de jeu 8 bits : un bloc, une carte, une bonne ou une mauvaise piste, le coffre, un premier pas et le défi. Rien ne sonne si l’onglet est en veille.
-                </p>
+                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">Des sons courts de jeu 8 bits.</p>
+                <Why>
+                  Un bloc, une carte, une bonne ou une mauvaise piste, le coffre, un premier pas et le défi. Rien ne sonne si l’onglet est en veille.
+                </Why>
               </div>
               <Switch on={draft.sounds} label="Sons de l’app" onToggle={() => setDraft((d) => ({ ...d, sounds: !d.sounds }))} />
             </div>
-          </div>
-        </FieldGroup>
-
-        <FieldGroup label="Rappel doux" hint={draft.remindDormant ? 'Activé' : 'Désactivé'}>
-          <div className="border-2 border-[#10201f]/15 bg-[#fff8e6] p-3">
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold text-ink">Quand une quête dort</p>
-                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
-                  Une notification après 12 jours sans le moindre acte — une par jour au plus, et une même quête n’est rappelée qu’une fois par semaine.
-                </p>
-              </div>
-              <Switch on={draft.remindDormant} label="Rappel quand une quête dort" busy={busy === 'dormant'} onToggle={() => void toggleDormant()} />
-            </div>
-            {!dormantReady && (
-              <div className="mt-3 border-2 border-[#10201f]/20 bg-[#eef6f5] p-3">
-                <p className="text-[13.5px] font-semibold text-ink">Ton premier pas d’abord</p>
-                <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">
-                  Ce rappel-ci attend ton premier geste, ou une séance prévue : une quête jamais commencée n’a rien à rappeler. Le rappel quotidien et le
-                  rattrapage du soir marchent déjà.
-                </p>
-              </div>
-            )}
-            <p className="mt-2 text-[11.5px] text-ink-soft">{stateLine}</p>
-            {status === 'on' && (
-              <Button variant="ghost" size="sm" className="mt-2" disabled={busy !== null} onClick={() => void testReminder()}>
-                Envoyer un rappel de test
-              </Button>
-            )}
-            {test && (
-              <p role="status" className={cx('mt-1.5 text-[12.5px] font-medium', test.ok ? 'text-[#166534]' : 'text-[#b91c1c]')}>
-                {test.ok ? 'Rappel de test envoyé.' : test.reason}
-              </p>
-            )}
-            {notice && (
-              <p role="status" className="mt-2 text-[12.5px] font-medium text-[#b91c1c]">
-                {notice}
-              </p>
-            )}
           </div>
         </FieldGroup>
       </div>
