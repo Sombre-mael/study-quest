@@ -245,7 +245,7 @@ export function SettingsDialog({
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-[13.5px] font-semibold text-ink">Rappel du jour</p>
-                  <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">Chaque jour à {draft.remindHour} h, pour garder ta série.</p>
+                  <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-soft">Chaque jour à {draft.remindHour} h, pour faire ton premier pas.</p>
                   <Why>
                     Un rappel à l’heure que tu choisis. Il compte les jours d’affilée et les minutes qui manquent, et se tait le jour où tu as déjà étudié.
                   </Why>

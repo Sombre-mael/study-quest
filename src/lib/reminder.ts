@@ -3,7 +3,6 @@ import { useEffect } from 'react'
 import type { Item, LogEntry, Settings } from '../data'
 import { diffDays, type ISODate } from './dates'
 import { addDays } from './dates'
-import { streak } from './insights'
 import { goalNotionId, isOpenGoal, ritualStillDue, type Goal, type Quest } from './quest'
 import { syncPush, type SubscribeInput } from './push'
 
@@ -109,8 +108,8 @@ export function nextExams(items: Item[], today: ISODate): Array<{ title: string;
 
 /**
  * The sentence the daily nudge shows. It is refreshed on every open, so the
- * session it names, the number of days and the minutes still missing are the
- * real ones.
+ * session it names and the minutes still missing are the real ones. It invites
+ * the next gesture and never mentions the streak.
  */
 export function dailyNudgeBody(input: {
   log: LogEntry[]
@@ -121,17 +120,11 @@ export function dailyNudgeBody(input: {
   ritual?: { title: string } | null
 }): string {
   const { log, today, goalMinutes, plan, ritual } = input
-  const { days } = streak(log, today)
   const minutes = log.filter((entry) => entry.date === today).reduce((sum, entry) => sum + entry.minutes, 0)
   const left = Math.max(1, Math.round(goalMinutes) - Math.round(minutes))
-  // The session is the reason to come back; the streak is the reason to stay.
+  // A planned session is named; without one, the nudge points at the next step.
   const head = plan ? `« ${plan.title} » · ${plan.minutes} min.` : null
-  const line =
-    days >= 2
-      ? `${days} jours d’affilée. ${left} min suffisent pour ne pas casser la série.`
-      : days === 1
-        ? `Ta série t’attend. ${left} min et elle continue.`
-        : `${left} min aujourd’hui et ta série démarre.`
+  const line = plan ? 'Un premier pas, et c’est lancé.' : `Ton prochain pas aujourd’hui : ${left} min.`
   // The ritual goes first: it is the one gesture planned for this evening, and
   // it must survive the shortening below.
   const marks = [ritual ? `Rituel : « ${ritual.title} ».` : null, head, line].filter(Boolean)

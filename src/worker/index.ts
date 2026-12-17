@@ -418,7 +418,7 @@ async function runDueReminders(env: Env, now: Date) {
       await send(
         {
           title: 'Ta prochaine séance t’attend',
-          body: fresh ?? 'Quelques minutes aujourd’hui et la série repart.',
+          body: fresh ?? 'Un premier pas aujourd’hui : quelques minutes suffisent.',
           url: fromPush(row.url),
           tag: 'serie-quotidienne',
           vibrate: [120],
