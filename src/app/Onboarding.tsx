@@ -17,7 +17,7 @@ const steps = [
   {
     icon: <Brain />,
     title: 'Un esprit',
-    body: '« Tenir une conversation en espagnol » — tes cartes, révisées de mémoire.',
+    body: '« Tenir une conversation en espagnol » — tes cartes, retrouvées de mémoire.',
   },
   {
     icon: <Globe />,

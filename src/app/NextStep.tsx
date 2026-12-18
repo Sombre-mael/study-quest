@@ -290,7 +290,7 @@ export function NextStepPanel({
         )}
         {reviewHref && (
           <Link href={reviewHref} className="inline-flex min-h-9 items-center gap-1 font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4">
-            Réviser une carte
+            Rejouer une carte
           </Link>
         )}
       </div>

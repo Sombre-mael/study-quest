@@ -274,7 +274,7 @@ export function QuestsPage({
 
         <Panel
           title="Les boss"
-          action={<span className="text-[13px] text-ink-soft">Réviser, c’est taper</span>}
+          action={<span className="text-[13px] text-ink-soft">Écrire, c’est déjà retenir.</span>}
         >
           {bosses.length ? (
             <ul className="space-y-4">

@@ -11,7 +11,7 @@ import { domainOf, type Attempt, type AttemptOutcome, type Goal, type NextStep, 
 /** The situations worth naming, one short list per domain. Free text is welcome. */
 export const SITUATIONS: Record<string, string[]> = {
   corps: ['Le matin, avant de sortir', 'Après une journée assis·e', 'Le soir, avant de dormir'],
-  esprit: ['Quand je révise seul·e', 'Devant un exercice qui me bloque', 'Quand je dois expliquer ce que j’ai appris'],
+  esprit: ['Quand je travaille seul·e', 'Devant un exercice qui me bloque', 'Quand je dois expliquer ce que j’ai appris'],
   liens: ['Au téléphone avec quelqu’un que je connais peu', 'En famille, quand la conversation retombe', 'Quand je dois dire non'],
   metier: ['En réunion, quand je dois prendre la parole', 'Devant une candidature à écrire', 'Quand une question me prend de court'],
   creation: ['Devant la page blanche', 'Quand je dois montrer ce que j’ai fait', 'Quand je dois finir un projet'],
@@ -165,7 +165,7 @@ const LENSES: Record<string, Lens[]> = {
       words: ['revis', 'seul'],
       stages: [
         { text: 'Choisis une seule idée et explique-la à voix haute, sans notes.', why: 'Une idée dite sans notes montre ce qui manque. Relire donne seulement l’impression de savoir.' },
-        { text: 'Écris trois questions sur ce que tu révises, puis réponds sans regarder.', why: 'Écrire les questions toi-même prépare la vraie épreuve, pas la relecture.' },
+        { text: 'Écris trois questions sur ce que tu apprends, puis réponds sans regarder.', why: 'Écrire les questions toi-même prépare la vraie épreuve, pas la relecture.' },
         { text: 'Refais une question de mémoire le lendemain, avant de relire.', why: 'Se souvenir avant de relire fixe mieux qu’une deuxième lecture le même soir.' },
       ],
     },

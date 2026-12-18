@@ -125,7 +125,7 @@ export function badgesFor(items: Item[], log: LogEntry[], today: ISODate): Badge
   const share = (value: number, target: number) => Math.max(0, Math.min(1, value / target))
   return [
     { id: 'first-step', title: 'Premier pas', detail: 'Enregistre tes premières minutes', icon: 'sparkles', earned: minutes > 0, progress: share(minutes, 1) },
-    { id: 'week-one', title: 'Première semaine', detail: 'Tiens une série de 7 jours', icon: 'flame', earned: s.days >= 7, progress: share(s.days, 7) },
+    { id: 'week-one', title: 'Première semaine', detail: 'Tiens 7 jours de suite', icon: 'flame', earned: s.days >= 7, progress: share(s.days, 7) },
     { id: 'ten-hours', title: 'Dix heures au compteur', detail: 'Étudie 10 heures au total', icon: 'hourglass', earned: minutes >= 600, progress: share(minutes, 600) },
     { id: 'architect', title: 'Architecte', detail: 'Planifie 8 séances d’un coup', icon: 'compass', earned: items.length >= 8, progress: share(items.length, 8) },
     { id: 'finisher', title: 'Finisseur', detail: 'Coche 10 séances', icon: 'trophy', earned: ticks >= 10, progress: share(ticks, 10) },

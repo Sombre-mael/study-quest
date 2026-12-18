@@ -56,7 +56,7 @@ export const ESPRIT_CASE: DefiCase = {
       day: 2,
       title: 'Choisir où agir',
       card: {
-        scene: 'Deux façons de réviser ce soir : relire la liste, ou dire les phrases à voix haute sans regarder.',
+        scene: 'Deux façons de t’entraîner ce soir : relire la liste, ou dire les phrases à voix haute sans regarder.',
         question: 'Laquelle tu choisis ?',
         choices: [
           {

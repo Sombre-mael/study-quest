@@ -90,7 +90,7 @@ export function StatsPage({
       />
 
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <StatTile label="Révisé" icon={<Clock />} value={total ? formatDuration(total) : '0 min'} caption={range === 'Tout' ? 'Depuis le début' : `Sur les ${range === 'Semaine' ? '7' : '30'} derniers jours`} />
+        <StatTile label="Temps travaillé" icon={<Clock />} value={total ? formatDuration(total) : '0 min'} caption={range === 'Tout' ? 'Depuis le début' : `Sur les ${range === 'Semaine' ? '7' : '30'} derniers jours`} />
         <StatTile
           label="Jours de suite"
           icon={<Flame />}
@@ -177,7 +177,7 @@ export function StatsPage({
                           </button>
                         </p>
                         <p className="text-[13px] text-ink-soft">
-                          {countdown(t.date, today)} · {formatDuration(r.studied)} sur {formatDuration(r.target)} révisées
+                          {countdown(t.date, today)} · {formatDuration(r.studied)} sur {formatDuration(r.target)} travaillées
                         </p>
                       </div>
                       <SubjectChip subject={t.subject} size={22} />
@@ -200,7 +200,7 @@ export function StatsPage({
           data={days}
           limit={settings.dailyLimit}
           format={formatDuration}
-          label={`Minutes révisées par jour sur les 14 derniers jours : ${days.map((d) => `${dayLabel(d.date)} ${d.value}`).join(', ')}`}
+          label={`Minutes travaillées par jour sur les 14 derniers jours : ${days.map((d) => `${dayLabel(d.date)} ${d.value}`).join(', ')}`}
         />
       </Panel>
     </PageShell>

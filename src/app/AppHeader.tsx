@@ -115,7 +115,7 @@ export function AppHeader({
           Planning
         </NavLink>
         <NavLink href="/stats" active={path === '/stats'} icon={<ChartColumn aria-hidden />}>
-          Progression
+          Progrès
         </NavLink>
         <IconButton ref={more} tone="dark" label="Plus" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <MoreHorizontal />
@@ -127,7 +127,7 @@ export function AppHeader({
           onClose={() => setOpen(false)}
           items={[
             { label: 'Domaines du planning…', icon: <Shapes />, onSelect: () => navigate('/subjects') },
-            { label: 'Limite quotidienne et minuteur…', icon: <Settings2 />, onSelect: onSettings },
+            { label: 'Ton temps et le minuteur…', icon: <Settings2 />, onSelect: onSettings },
             { label: 'Compte et synchronisation…', icon: <Cloud />, onSelect: onAccount },
             { label: 'Revue de la semaine…', icon: <CalendarCheck />, onSelect: () => navigate('/revue') },
             { label: 'Imprimer cette semaine', icon: <Printer />, onSelect: () => navigate(`/print${anchor ? `?d=${anchor}` : ''}`) },

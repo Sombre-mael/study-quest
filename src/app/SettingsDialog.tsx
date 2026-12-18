@@ -209,7 +209,7 @@ export function SettingsDialog({
       open={open}
       onClose={onClose}
       title="Réglages du planning"
-      description="Limite quotidienne, objectif du jour, minuteur et rappels."
+      description="Ton temps, ton objectif du jour, le minuteur et les rappels."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} className="ml-auto">
