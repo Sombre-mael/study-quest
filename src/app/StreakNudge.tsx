@@ -64,35 +64,27 @@ export function StreakNudge({
   }
 
   return (
-    <div className="no-print mx-auto w-full max-w-[780px] px-4 pb-2">
-      <div className="flex items-center gap-3 border-2 border-[#10201f] bg-[#fff3cd] px-3 py-2 text-ink shadow-[3px_3px_0_0_#10201f]">
-        <span className="grid size-8 shrink-0 place-items-center bg-[#ffd166] shadow-[inset_0_0_0_2px_#10201f]">
-          <Flame size={16} aria-hidden className="text-[#b45309]" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] leading-tight font-semibold">
-            Ton prochain pas t’attend aujourd’hui
-          </p>
-          <p className={`text-[11.5px] leading-tight ${note ? 'text-[#b45309]' : 'text-ink-soft'}`}>
-            {note || 'Un rappel chaque soir pour t’aider à faire ton premier pas.'}
-          </p>
-        </div>
-        <Button size="sm" disabled={busy} onClick={() => void ask()} className="shrink-0">
-          <BellRing aria-hidden className="size-[14px]!" />
-          Me rappeler
-        </Button>
-        <button
-          type="button"
-          aria-label="Masquer pour aujourd’hui"
-          onClick={() => {
-            dismiss(today)
-            setHidden(true)
-          }}
-          className="grid size-6 shrink-0 place-items-center text-ink-soft hover:text-ink"
-        >
-          <X size={14} aria-hidden />
-        </button>
+    <aside className="study-reminder trail-wrap no-print">
+      <Flame size={19} aria-hidden />
+      <div>
+        <p>{days} jour{days > 1 ? 's' : ''} de suite</p>
+        <p role="status">{note || 'Un rappel à 18 h pour penser à ta séance ?'}</p>
       </div>
-    </div>
+      <Button variant="glass" size="sm" disabled={busy} onClick={() => void ask()}>
+        <BellRing size={15} aria-hidden />
+        Me rappeler
+      </Button>
+      <button
+        type="button"
+        aria-label="Masquer pour aujourd’hui"
+        onClick={() => {
+          dismiss(today)
+          setHidden(true)
+        }}
+        className="grid size-10 shrink-0 place-items-center text-white/75 hover:text-white"
+      >
+        <X size={14} aria-hidden />
+      </button>
+    </aside>
   )
 }

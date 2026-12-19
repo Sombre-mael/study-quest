@@ -6,7 +6,7 @@ import { Link } from '../lib/router'
 export function PageShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <div className="relative z-10 flex flex-1 flex-col">
-      <div className={`mx-auto w-full flex-1 px-[clamp(16px,2.8vw,40px)] pb-14 ${wide ? 'max-w-[1240px]' : 'max-w-[1080px]'}`}>{children}</div>
+      <div className={`page-body mx-auto w-full flex-1 px-[clamp(16px,2.8vw,40px)] pb-14 ${wide ? 'max-w-[1240px]' : 'max-w-[1080px]'}`}>{children}</div>
       <SiteFooter />
     </div>
   )

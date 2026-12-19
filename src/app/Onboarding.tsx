@@ -1,87 +1,14 @@
-import { Brain, CalendarPlus, Dumbbell, Globe, Sparkles } from 'lucide-react'
-import { motion } from 'motion/react'
+import { ArrowRight, Compass } from 'lucide-react'
 
-import { Button } from '../components/Button'
-import { Mascot } from '../components/Mascot'
-import { copy } from '../data'
-import { navigate } from '../lib/router'
+import { Link } from '../lib/router'
 
-// The first minute has to show what the app is for: a body, a mind, a link.
-// The planner is support, not the pitch, so it sits in one quiet link.
-const steps = [
-  {
-    icon: <Dumbbell />,
-    title: 'Un corps',
-    body: '« Courir 30 minutes sans m’arrêter » — des paliers, une épreuve, une parole tenue.',
-  },
-  {
-    icon: <Brain />,
-    title: 'Un esprit',
-    body: '« Tenir une conversation en espagnol » — tes cartes, retrouvées de mémoire.',
-  },
-  {
-    icon: <Globe />,
-    title: 'Un lien',
-    body: '« Appeler ma sœur chaque dimanche » — le monde retient ce qui compte.',
-  },
-]
-
-/** What a brand-new world shows in place of the board. */
-export function Onboarding({ onPlan, onSample }: { onPlan: () => void; onSample: () => void }) {
+/** Shortcuts for a new planner. The calendar itself is usable from day one. */
+export function Onboarding({ onSample }: { onSample?: () => void }) {
   return (
-    <section aria-labelledby="onboarding-title" className="flex flex-1 justify-center px-4 pb-8">
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.3 }}
-        className="grid w-full max-w-[920px] items-center gap-8 rounded-column bg-column p-6 shadow-[inset_0_0_0_1px_var(--color-column-edge),inset_0_1px_0_rgb(255_255_255/0.12)] sm:p-8 md:grid-cols-[1fr_280px]"
-      >
-        <div>
-          <h2 id="onboarding-title" className="text-[clamp(24px,2.4vw,30px)] leading-[1.15] font-bold tracking-[-0.025em]">
-            {copy.onboardingTitle}
-          </h2>
-          <p className="mt-2 max-w-[48ch] text-[15.5px] leading-[1.5] text-white/88">{copy.onboardingBody}</p>
-          <ol className="mt-6 grid gap-3 sm:grid-cols-3">
-            {steps.map((s) => (
-              <li key={s.title} className="flex gap-3 sm:flex-col sm:gap-2">
-                <span className="grid size-9 shrink-0 place-items-center rounded-chip bg-white/14 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)] [&_svg]:size-[18px]">
-                  {s.icon}
-                </span>
-                <span>
-                  <span className="block text-[14.5px] font-semibold">{s.title}</span>
-                  <span className="block text-[13.5px] leading-[1.45] text-white/85">{s.body}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-7 flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <Button variant="pill" size="md" onClick={() => navigate('/')} className="px-5">
-              <Sparkles />
-              Écris ton premier objectif
-            </Button>
-            <Button variant="glass" size="md" onClick={onSample}>
-              Voir un monde d’exemple
-            </Button>
-          </div>
-          <div className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 sm:mt-4 sm:justify-start">
-            <Button variant="linkDark" size="sm" onClick={onPlan}>
-              <CalendarPlus />
-              Préparer une échéance
-            </Button>
-          </div>
-        </div>
-
-        {/* Your companion for the quest. Decorative: the same words are above. */}
-        <motion.div
-          aria-hidden
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 22, delay: 0.5 }}
-          className="mx-auto hidden h-[300px] w-[280px] md:block"
-        >
-          <Mascot variant="full" greeting="Prêt ? On commence par ce que tu veux devenir." />
-        </motion.div>
-      </motion.div>
-    </section>
+    <aside className="planner-start trail-wrap">
+      <Compass size={21} aria-hidden />
+      <Link href="/">Retrouver mes objectifs <ArrowRight size={16} aria-hidden /></Link>
+      {onSample && <button type="button" onClick={onSample}>Charger un exemple</button>}
+    </aside>
   )
 }

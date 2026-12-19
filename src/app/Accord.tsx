@@ -6,11 +6,7 @@ import { reminderHourOptions } from '../data'
 import type { ISODate } from '../lib/dates'
 import { enablePush } from '../lib/push'
 
-// The first visit explains the deal once, in one screen, instead of asking for
-// one thing at a time three days later. Two promises are made here: what the
-// app does for you, and what leaves the phone. The browser still shows its own
-// notification prompt — no page can skip it — but it comes after this screen,
-// from a real click, so it is understood instead of dismissed.
+// Only shown on request. Browser permission still requires an explicit click.
 
 const KEY = 'study-planner:accord'
 
@@ -46,8 +42,7 @@ export function suggestHour(now: Date = new Date()): number {
 }
 
 /**
- * Shown once, on the first visit, above everything. Both buttons let the player
- * in: the app is not held hostage for a permission the browser may refuse.
+ * The player can decline reminders and keep using the app.
  */
 export function AccordScreen({
   today,
@@ -99,11 +94,11 @@ export function AccordScreen({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Bienvenue dans Study Quest"
+        aria-label="Rappels de Study Quest"
         className="w-full max-w-[460px] border-2 border-[#10201f] bg-card p-5 text-ink shadow-[6px_6px_0_0_#10201f]"
       >
-        <p className="text-[10px] font-semibold tracking-[0.18em] text-teal-700 uppercase">Première visite</p>
-        <h1 className="font-display mt-2 text-[22px] leading-tight">Comment Study Quest marche</h1>
+        <p className="text-[10px] font-semibold tracking-[0.18em] text-teal-700 uppercase">Rappels facultatifs</p>
+        <h1 className="font-display mt-2 text-[22px] leading-tight">Choisis ton rappel</h1>
         <p className="mt-2 text-[13px] leading-[1.5] text-ink-soft">
           Tu choisis un objectif, tu le découpes en séances, et l’app suit ce qui avance. Les rappels sont là pour
           t’éviter de perdre le fil : ils nomment ta séance du jour et préviennent avant une épreuve.

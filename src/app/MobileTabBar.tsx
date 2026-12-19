@@ -1,16 +1,11 @@
-import { ChartColumn, Columns3, Map } from 'lucide-react'
+import { ChartColumn, Columns3, ContactRound, Map } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 
 import { cx } from '../lib/cx'
 import { Link } from '../lib/router'
 
-/**
- * The phone navigation: three destinations a thumb can reach. Wide screens
- * keep the header links, so this bar is hidden from `md` up. The legacy quest
- * log and the planning's subjects are not destinations any more: objectives
- * own the first tab, and both live behind the header's "Plus" menu.
- */
+/** Four primary destinations on phones. Wider screens use AppHeader. */
 export function MobileTabBar({ path }: { path: string }) {
   const tabs: { href: string; label: string; icon: ReactNode; active: boolean }[] = [
     { href: '/', label: 'Objectifs', icon: <Map />, active: path === '/' || path === '/monde' },
@@ -21,6 +16,7 @@ export function MobileTabBar({ path }: { path: string }) {
       active: path === '/planning' || path === '/planning/semaine' || path === '/planning/mois' || path === '/week' || path === '/month' || path.startsWith('/focus/'),
     },
     { href: '/stats', label: 'Progrès', icon: <ChartColumn />, active: path === '/stats' },
+    { href: '/personnage', label: 'Personnage', icon: <ContactRound />, active: path === '/personnage' },
   ]
 
   return (
@@ -30,13 +26,13 @@ export function MobileTabBar({ path }: { path: string }) {
     >
       <ul className="mx-auto flex max-w-[520px] px-2">
         {tabs.map((t) => (
-          <li key={t.href} className="flex-1">
+          <li key={t.href} className="min-w-0 flex-1">
             <Link
               href={t.href}
               aria-current={t.active ? 'page' : undefined}
               aria-label={t.label}
               className={cx(
-                'relative flex h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-[0.08em] uppercase transition-[color,transform] duration-150 active:scale-95 [&_svg]:size-[19px]',
+                'relative flex h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-bold transition-[color,transform] duration-150 active:scale-95 [&_svg]:size-[19px]',
                 t.active ? 'text-[#ffd166]' : 'text-white/80 hover:text-white',
               )}
             >

@@ -1,4 +1,4 @@
-import { CalendarCheck, ChartColumn, Clock, Flag, Flame, Sparkles } from 'lucide-react'
+import { ArrowRight, CalendarCheck, ChartColumn, Clock, Flag, Flame, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 
@@ -7,18 +7,17 @@ import { BarChart, DayBars } from '../components/Charts'
 import { DateBadge } from '../components/DateBadge'
 import { EmptyState } from '../components/EmptyState'
 import { Segmented } from '../components/Field'
-import { PageHeader } from '../components/PageHeader'
 import { Panel } from '../components/Panel'
 import { StatTile } from '../components/StatTile'
 import { SubjectChip } from '../components/SubjectChip'
 import { ReadinessMeter } from '../components/ReadinessMeter'
-import { copy, type Item, type LogEntry, type Settings } from '../data'
+import type { Item, LogEntry, Settings } from '../data'
 import type { Quest } from '../lib/quest'
 import { cx } from '../lib/cx'
 import { addDays, dayLabel, dayRange, diffDays, fromISO, longDayLabel, type ISODate } from '../lib/dates'
 import { formatDuration } from '../lib/format'
 import { countdown, minutesBySubject, minutesOn, readiness, streak } from '../lib/insights'
-import { navigate } from '../lib/router'
+import { Link, navigate } from '../lib/router'
 import { useSubjects } from '../lib/subjects'
 import { PageShell } from './PageShell'
 
@@ -82,21 +81,40 @@ export function StatsPage({
   const said = quest.goals.reduce((sum, goal) => sum + goal.attempts.filter((attempt) => attempt.note.length > 0).length, 0)
 
   return (
-    <PageShell>
-      <PageHeader
-        title={copy.statsTitle}
-        intro={copy.statsIntro}
-        actions={<Segmented name="Période" tone="glass" value={range} options={ranges} onChange={setRange} className="min-w-[280px]" />}
-      />
-
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+    <PageShell wide>
+      <header className="chapter-scene progress-scene">
+        <div className="chapter-copy">
+          <h1>Mes <em>progrès</em></h1>
+          <p>Depuis le début de ton aventure</p>
+          <dl className="journey-counts">
+            {[
+              [created, created > 1 ? 'Quêtes créées' : 'Quête créée'],
+              [held, held > 1 ? 'Pas accomplis' : 'Pas accompli'],
+              [said, said > 1 ? 'Bilans écrits' : 'Bilan écrit'],
+            ].map(([value, label]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link className="chapter-link" href={created ? '/revue' : '/'}>
+            {created ? 'Faire le point sur ma semaine' : 'Créer ma première quête'} <ArrowRight size={17} aria-hidden />
+          </Link>
+        </div>
+      </header>
+      <div className="calendar-options">
+        <h2>Mes séances</h2>
+        <Segmented name="Période" tone="glass" value={range} options={ranges} onChange={setRange} />
+      </div>
+      <div className="stat-tiles grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <StatTile label="Temps travaillé" icon={<Clock />} value={total ? formatDuration(total) : '0 min'} caption={range === 'Tout' ? 'Depuis le début' : `Sur les ${range === 'Semaine' ? '7' : '30'} derniers jours`} />
         <StatTile
           label="Jours de suite"
           icon={<Flame />}
           delay={0.05}
           value={`${s.days} ${s.days === 1 ? 'jour' : 'jours'}`}
-          caption={s.days === 0 ? 'Étudie aujourd’hui pour commencer' : s.studiedToday ? 'Journée d’aujourd’hui incluse' : 'Étudie aujourd’hui pour continuer'}
+          caption={s.days === 0 ? 'Ta première séance lance la série' : s.studiedToday ? 'Journée d’aujourd’hui incluse' : 'Une séance aujourd’hui prolonge ta série'}
         >
           <div className="flex gap-[3px]" role="img" aria-label={`Jours travaillés : ${last14.filter((d) => studiedDays.has(d)).length} sur les 14 derniers`}>
             {last14.map((d) => (
@@ -114,43 +132,33 @@ export function StatsPage({
         />
       </div>
 
-      <Panel
-        title="Ce qui est vraiment arrivé"
-        className="mt-3.5"
-        action={<span className="text-[13px] text-ink-soft">depuis le début</span>}
-      >
-        <ul className="grid gap-2 sm:grid-cols-3">
-          {[
-            { value: created, one: 'quête écrite', many: 'quêtes écrites' },
-            { value: held, one: 'pas tenu', many: 'pas tenus' },
-            { value: said, one: 'retour écrit', many: 'retours écrits' },
-          ].map((count) => (
-            <li
-              key={count.many}
-              className="flex items-baseline justify-between gap-2 border-2 border-[#10201f]/15 bg-[#fff8e6] px-2.5 py-2 sm:block sm:text-center"
-            >
-              <p className="font-display text-[20px] leading-none text-teal-900 tabular-nums">{count.value}</p>
-              <p className="text-[12.5px] leading-[1.25] text-ink-soft sm:mt-1.5 sm:text-[11.5px]">{count.value === 1 ? count.one : count.many}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[12px] leading-[1.45] text-ink-soft">
-          Une notification ouverte ne compte pas ici. Seuls comptent les gestes tenus et les retours que tu as écrits.
-        </p>
-      </Panel>
-
       {/* `grid-cols-1` is minmax(0,1fr): the implicit column would grow to the
           longest test title and push the whole page sideways on a phone. */}
-      <div className="mt-3.5 grid grid-cols-1 gap-3.5 lg:grid-cols-[1.15fr_1fr]">
-        <Panel title="Heures par domaine" action={<span className="text-[13px] text-ink-soft tabular-nums">{formatDuration(total || 0)} au total</span>}>
+      <div className="stats-charts">
+        <Panel title="14 derniers jours" action={<span className="text-[13px] text-ink-soft tabular-nums">{formatDuration(fortnight || 0)}</span>}>
+          {fortnight ? (
+            <DayBars
+              data={days}
+              limit={settings.dailyLimit}
+              format={formatDuration}
+              label={`Minutes travaillées par jour sur les 14 derniers jours · ${days.map((d) => `${dayLabel(d.date)} ${d.value}`).join(', ')}`}
+            />
+          ) : (
+            <EmptyState icon={<CalendarCheck />} title="Pas encore de séance sur ces 14 jours"
+              body="Lance le minuteur ou valide une séance pour voir ton activité jour par jour."
+              actions={<Button onClick={() => navigate('/planning')}>Ouvrir le planning</Button>} />
+          )}
+        </Panel>
+        <Panel title="Temps par domaine" action={<span className="text-[13px] text-ink-soft tabular-nums">{formatDuration(total || 0)} au total</span>}>
           {bars.length ? (
             <BarChart data={bars} format={formatDuration} label={`Minutes travaillées par domaine, ${range.toLowerCase()}`} />
           ) : (
-            <EmptyState icon={<ChartColumn />} title="Aucune séance sur la période" body="Termine une séance de concentration ou coche une carte : elle apparaîtra ici." />
+            <EmptyState icon={<ChartColumn />} title="Aucune séance sur la période" body="Le temps consacré à chaque domaine apparaîtra ici après ta première séance." />
           )}
         </Panel>
 
-        <Panel title="Échéances à venir" action={<Button variant="secondary" size="sm" onClick={onPlan}><Sparkles />Préparer une échéance</Button>}>
+      </div>
+      <Panel className="mt-5" title="Échéances à venir" action={tests.length > 0 && <Button variant="secondary" size="sm" onClick={onPlan}><Sparkles />Préparer une échéance</Button>}>
           {tests.length ? (
             <ul className="divide-y divide-line">
               {tests.map((t, i) => {
@@ -190,18 +198,8 @@ export function StatsPage({
               })}
             </ul>
           ) : (
-            <EmptyState icon={<Flag />} title="Aucune échéance à venir" body="Ajoute une échéance : le planning répartit des séances avant la date." actions={<Button onClick={onPlan}>Préparer une échéance</Button>} />
+            <EmptyState icon={<Flag />} title="Aucune échéance à venir" body="Choisis une date et le planning répartira les séances pour t’y préparer." actions={<Button onClick={onPlan}>Préparer une échéance</Button>} />
           )}
-        </Panel>
-      </div>
-
-      <Panel title="14 derniers jours" className="mt-3.5" action={<span className="text-[13px] text-ink-soft tabular-nums">{formatDuration(fortnight || 0)}</span>}>
-        <DayBars
-          data={days}
-          limit={settings.dailyLimit}
-          format={formatDuration}
-          label={`Minutes travaillées par jour sur les 14 derniers jours : ${days.map((d) => `${dayLabel(d.date)} ${d.value}`).join(', ')}`}
-        />
       </Panel>
     </PageShell>
   )

@@ -1,0 +1,279 @@
+@font-face{font-family:'Pixelify Sans';src:url('/fonts/pixelify-sans.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Press Start 2P';src:url('/fonts/press-start-2p.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Nunito Sans';src:url('/fonts/nunito-sans.woff2') format('woff2');font-weight:200 1000;font-display:swap}
+
+:root {
+  --forest: #041f27;
+  --paper: #fffae9;
+  --honey: #ffce60;
+  --pixel: 'Pixelify Sans', sans-serif;
+  --trail-width: min(1200px, 87vw);
+}
+[data-world] { background: var(--forest); color: var(--paper); }
+[data-world] > [aria-hidden] { display: none; }
+[data-world] .app-top {
+  height: 72px;
+  padding: 0 calc((100% - var(--trail-width)) / 2);
+  border-bottom: 1px solid #ffffff20;
+  background: #041f27;
+}
+[data-world] .app-top > div > a:first-child img {width: 40px;height: 40px; object-fit: contain}
+[data-world] .app-top > div > a:first-child span {
+  position: static; height: auto; width: auto; overflow: visible; clip-path: none;
+  font: 700 26px/1 var(--pixel); text-transform: none; letter-spacing:-.035em;
+}
+[data-world] .app-top nav > a {font-weight: 700;font-size:15px;height:44px;}
+[data-world] .app-top nav > a[aria-current] {background: transparent;box-shadow:none;color:var(--honey)}
+.app-top nav > a { position:relative; }
+.account-entry, .journey-tools button, .trail-back, .ideas-heading button, .choose-quest {
+  display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:14px; min-height:42px;
+}
+.account-entry { white-space:nowrap; padding: 0 16px; border: 1px solid #80a6a8; border-radius: 8px; }
+.account-entry:hover, .journey-tools button:hover, .ideas-heading button:hover { color:var(--honey); }
+.trail-wrap { width: var(--trail-width); margin-inline:auto; }
+.expedition, .step-landscape {
+  position:relative; isolation:isolate; background: #011d24;
+  overflow:hidden;
+}
+.expedition::before, .step-landscape::before {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg, #001c24b8, #001c2499 35%,transparent 60%),
+    url('/art/vallee.webp') 66% center / cover no-repeat;
+}
+.welcome-scene::after {
+  content:''; position:absolute; inset:auto 0 0; height:12%; z-index:-1;
+  background:linear-gradient(transparent,var(--forest));
+}
+.scene-copy {width:min(545px,49%);padding-block:clamp(48px,5vw,90px);overflow-wrap:anywhere}
+.scene-copy h1 {font:700 clamp(62px,6vw,92px)/.94 var(--pixel);letter-spacing:-.04em; color:var(--paper);}
+.scene-copy h1 em {font-style:normal;color:var(--honey);}
+.scene-copy > p {font-size:clamp(17px,1.35vw,20px);font-weight:550;line-height:1.5;max-width:43ch;color:#ebf4f1;margin:22px 0 26px;}
+.welcome-scene form {display:flex; gap:12px;align-items:stretch;}
+.trail-field {
+  display:flex;align-items:center; flex:1; min-width:0; padding-inline:16px; gap:12px;
+  color:#466263;background:var(--paper);border-radius:9px;box-shadow:0 4px 0 #9cb4a9;
+}
+.trail-field:focus-within { outline:3px solid var(--honey); outline-offset:4px; }
+.trail-field input {width:100%;min-width:0;height:55px;outline:none;color:var(--forest);font-size:17px;font-weight:650;}
+.trail-field textarea {width:100%;min-width:0;resize:vertical;outline:none;color:var(--forest);font-size:16px;font-weight:650;line-height:1.4;padding-block:12px;}
+.trail-field input::placeholder,.trail-field textarea::placeholder {color:#546668;}
+.trail-cta:disabled {opacity:.7;cursor:not-allowed;transform:none;}
+.trail-cta {
+  display:inline-flex;gap:14px;align-items:center;justify-content:center;padding:0 22px;
+  font-size:16px;min-height:54px;font-weight:850;background:var(--honey);color:var(--forest);
+  border-radius:9px;box-shadow:inset 0 2px #fff3c285,0 4px 0 #bb761d;
+  transition:transform 160ms,background 160ms;
+}
+.trail-cta:not(:disabled):hover {background:#ffdc84;transform:translateY(-2px)}
+.trail-cta:active {transform:translateY(2px)}
+.trust-line {display:flex;gap:7px;align-items:center;font-size:13px;color:#bfd4d3;margin-top:21px;}
+.ideas {padding-block:24px 46px;}
+.ideas-heading, .journey-tools {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.ideas-heading h2, .journey-tools h1 {display:flex;gap:12px;align-items:center;font:650 29px/1.16 var(--pixel);letter-spacing:-.025em}
+.ideas-heading h2 svg {color:var(--honey);width:23px;}
+.ideas-heading button {color:#d7e7e4;}
+.idea-grid {display:grid;grid-template-columns:repeat(4, minmax(0,1fr));gap:18px;margin-top:16px;}
+.idea-grid button {
+  position:relative;isolation:isolate;overflow:hidden;color:white;background:#10333a;
+  display:flex;align-items:end;justify-content:space-between;gap:8px;text-align:left;
+  padding:18px; aspect-ratio:1.8; border-radius:12px;box-shadow:0 0 0 1px #ffffff30;
+  font-size:clamp(16px,1.3vw,19px);font-weight:800;line-height:1.25;
+}
+.idea-grid button::before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 22%,#00131f3b 43%,#000f18ed);}
+.idea-grid img {position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform .35s ease-out;}
+.idea-grid svg {width:18px;flex-shrink:0;}
+.idea-grid button:is(:hover,[aria-pressed=true]) {outline:2px solid var(--honey);outline-offset:3px;}
+.idea-grid button:hover img {transform:scale(1.055)}
+.start-context {flex:1;}
+.start-context .scene-copy {padding-block:36px 56px;}
+.trail-back {text-align:left; color:var(--honey);}
+.trail-back svg, .trust-line svg {flex-shrink:0;}
+.start-context h1 {font-size:clamp(34px,3.3vw,55px);line-height:1.05;margin-block:12px 24px;}
+.domain-options,.situations {display:flex;flex-wrap:wrap;gap:8px;margin-block:20px;}
+.domain-options button,.situations button {
+  display:inline-flex;align-items:center;gap:5px;min-height:40px;border-radius:7px;border:1px solid #ffffff55;
+  background:#06262eeb;padding:7px 11px;font-size:14px;text-align:left;font-weight:650;
+}
+.domain-options button:hover,.situations button:hover {border-color:var(--honey)}
+.domain-options button[aria-pressed=true],.situations button[aria-pressed=true] {background:var(--honey);color:var(--forest)}
+.trail-extras {font-size:15px;margin-bottom:20px;}
+.trail-extras summary,.more-goals {display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;min-height:42px;}
+.trail-extras[open] summary svg {transform:rotate(180deg)}
+.trail-extras label {display:grid;gap:6px;margin-top:10px;}
+.trail-extras input {min-width:0;width:100%;font-size:16px;background:var(--paper);padding:10px;border-radius:6px;color:var(--forest)}
+.journey-tools {margin:20px auto 14px;}
+.journey-tools > div {display:flex;gap:20px;}
+.journey-blocks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-bottom:50px}
+.journey-blocks > div {min-width:0;overflow-wrap:anywhere}
+.journey-blocks #quetes, .journey-blocks #pas {border-radius:14px;border:0;box-shadow:none;padding:26px}
+.quest-state {font-size:13px;color:#23665b;font-weight:800;flex-shrink:0}
+.choose-quest {color:#03615c;padding:0 10px}
+.more-goals {margin-top:14px;}
+@media(min-width:1050px) {
+  .app-top nav > a:nth-child(-n+4) {margin-right:10px;}
+  .app-top nav {flex:1;justify-content:center;}
+  .app-top nav > a:first-child {margin-left:auto;}
+  .app-top nav > a[aria-current]::after {content:'';position:absolute;inset:auto 10px -14px;background:var(--honey);height:3px;}
+  .account-entry {margin-left:auto;}
+}
+@media(max-width:1023px) {
+  :root {--trail-width:91vw}
+  .idea-grid {gap:12px;}
+  .idea-grid button {aspect-ratio:1.35;padding:14px;}
+  .scene-copy {width:55%;}
+  .journey-blocks {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:767px) {
+  :root {--trail-width:calc(100% - 36px)}
+  [data-world] .app-top {height:61px;gap:6px;}
+  [data-world] .app-top > div > a:first-child span {font-size:21px}
+  [data-world] .app-top > div > a:first-child img {width:30px;height:30px;}
+  .account-entry {padding-inline:10px;min-height:38px;font-size:13px;gap:5px;}
+  .expedition::before,.step-landscape::before {inset:0 0 auto;height:clamp(184px,56vw,285px);background:linear-gradient(transparent 60%,#011d24),url('/art/vallee.webp') 90% center/cover no-repeat;}
+  .scene-copy {width:100%;padding:clamp(155px,47vw,245px) 0 32px;}
+  .scene-copy h1 {font-size:clamp(46px,10.8vw,66px);}
+  .scene-copy > p {margin:15px 0 18px;font-size:16px;}
+  .welcome-scene form {flex-direction:column;gap:14px;}
+  .trail-field input,.trail-cta {height:49px;min-height:49px;}
+  .trust-line {font-size:12px;margin-top:18px;}
+  .ideas {padding-top:10px;}
+  .idea-grid {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;}
+  .idea-grid button {font-size:15px;aspect-ratio:1.22;padding:12px;}
+  .idea-grid button svg {display:none;}
+  .ideas-heading h2,.journey-tools h1 {font-size:22px;gap:6px;}
+  .ideas-heading h2 svg {width:17px;}
+  .ideas-heading button,.journey-tools button {font-size:13px;gap:5px;}
+  .journey-tools > div {gap:12px;}
+  .start-context .scene-copy {padding:15px 0 40px;}
+  .start-context::before {display:none;}
+  .start-context h1 {font-size:34px;}
+  .domain-options,.situations {gap:6px;}
+  .domain-options button {font-size:13px;min-height:42px;}
+  .journey-blocks #quetes,.journey-blocks #pas {padding:17px;}
+}
+@media(max-width:420px) {
+  .account-entry svg, .ideas-heading h2 svg, .journey-tools button svg {display:none;}
+  .ideas-heading h2, .journey-tools h1 {font-size:19px;}
+}
+
+/* The active action and its latest result share a single scene. */
+.journey-blocks .step-landscape#pas {padding:0;background:#011d24;box-shadow:0 0 0 1px #ffffff24;}
+.step-landscape::before {
+  background-image:linear-gradient(90deg,#011d24 0%,#011d24e6 34%,#011d2470 56%,transparent 70%),url('/art/vallee.webp');
+  background-position:54% center;
+}
+.step-content {width:57%;padding:clamp(24px,3vw,48px);min-height:320px;display:flex;flex-direction:column;justify-content:center;}
+.step-goal,.step-buttons,.step-meta {display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+.step-goal {color:var(--honey);font-size:16px;font-weight:800;margin-bottom:18px;gap:8px;}
+.step-goal a {max-width:87%;}
+.step-goal a:hover {text-decoration:underline}
+.step-goal span {font-size:13px;color:#bae0db;font-weight:600;}
+.step-goal span::before {content:'·';margin-right:8px;}
+.step-content h2 {font:650 clamp(30px,2.8vw,43px)/1.08 var(--pixel);letter-spacing:-.025em;text-wrap:balance;}
+.step-content > p {color:#e1eeeb;font-size:16px;line-height:1.5;margin-top:14px;max-width:53ch;}
+.step-buttons {margin-top:23px;}
+.step-buttons button {min-height:46px;font-size:15px;}
+.step-buttons button:disabled {cursor:not-allowed;opacity:.65}
+.step-alt,.step-skip {font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding-inline:16px;}
+.step-alt {border:1px solid #96b7b4;border-radius:8px;background:#06252ccc;}
+.step-alt:hover,.step-skip:hover,.step-meta button:hover,.step-meta a:hover {color:var(--honey)}
+.step-meta {font-size:13px;color:#c9ded8;margin-top:19px;gap:6px 18px;}
+.step-meta button,.step-meta a {font-weight:700;min-height:36px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px;}
+.step-edit label {font-size:16px;font-weight:700;}
+.step-edit textarea {margin-top:10px;display:block;padding:14px;background:var(--paper);color:var(--forest);border-radius:8px;resize:vertical;min-height:90px;width:100%;}
+.last-point {display:flex;gap:8px 16px;flex-wrap:wrap;font-size:15px;background:#103740;padding:18px clamp(24px,3vw,48px);color:#ebf6f3;}
+.last-point strong {color:var(--honey);}
+.journey-blocks #quetes {background:#0b3038;color:#f8f3e8;box-shadow:0 0 0 1px #ffffff21;}
+.journey-blocks #quetes > div:first-child h2, .journey-blocks .map-title {font:700 25px/1.12 var(--pixel);text-transform:none;letter-spacing:-.015em}
+.journey-blocks #quetes > div:first-child span {color:#d1e6e3;font-size:14px;}
+#quetes > ul > li {background:var(--paper);border:none;border-radius:9px;box-shadow:none;padding:16px 20px;color:var(--forest);}
+#quetes > ul > li > div:first-child p:first-child {font-size:18px;font-weight:800;}
+#quetes > ul > li > div:last-child a {font-size:14px}
+#quetes > ul > li > div:last-child button {min-width:40px;min-height:40px}
+#quetes .more-goals {color:var(--honey);padding:0;}
+#quetes .more-goals:focus-visible {outline-color:var(--honey);}
+#quetes .goal-details input, #quetes .goal-details select {font-size:16px;min-width:0;max-width:100%;}
+.goal-details summary {font-size:14px;min-height:38px;line-height:38px;color:#285856;cursor:pointer;font-weight:750;}
+.goal-details input:focus-visible {outline:2px solid var(--color-teal-700);}
+.journey-blocks .territories {background:#0b3038;box-shadow:0 0 0 1px #ffffff21;border-radius:14px;padding:24px;}
+.territories section {border-radius:8px;box-shadow:none;}
+.territories h3 {font-size:16px;}
+.territories section > p {font-size:13px;}
+.journey-blocks .map-title {margin-bottom:10px;}
+[data-world] > nav {background:#04232b;border-color:#ffffff24;}
+[data-world] > nav a {font-size:11px;}
+@media(min-width:768px) and (max-width:1080px) {
+  .step-content {width:65%;}
+  .step-landscape::before {background-position:52% center;}
+}
+@media(max-width:767px) {
+  .step-landscape::before {
+    height:clamp(130px,39vw,188px);
+    background-image:linear-gradient(transparent 40%,#011d24),url('/art/vallee.webp');
+    background-position:78% 50%;
+  }
+  .step-content {width:100%;min-height:0;padding:clamp(106px,33vw,154px) 18px 16px;}
+  .step-goal {margin-bottom:12px;font-size:15px;}
+  .step-content h2 {font-size:clamp(26px,6.6vw,34px);}
+  .step-content > p {font-size:15px;}
+  .step-buttons {gap:10px;margin-top:18px;}
+  .step-buttons button {font-size:14px;padding-inline:12px;}
+  .step-skip {padding:0!important}
+  .last-point {padding:15px 18px;}
+  .journey-blocks {gap:18px;}
+  .journey-blocks .territories {padding:16px;}
+  #quetes > ul > li {padding:14px;}
+  .step-meta {gap:0 12px;}
+  .idea-grid button::before {background:linear-gradient(transparent 15%,#00131f55 43%,#000f18f2);}
+  .idea-grid button {align-items:center;justify-content:flex-end;flex-direction:column;text-align:center;}
+}
+@media(max-width:767px) and (max-height:670px) {
+  .welcome-scene::before {height:clamp(114px,29vh,185px);background-position:80% 44%;}
+  .welcome-scene .scene-copy {padding-block:clamp(100px,27vh,165px) 20px;}
+  .welcome-scene h1 {font-size:clamp(27px,8.3vw,40px);}
+  .welcome-scene h1 br {display:none;}
+  .welcome-scene h1 em::before {content:' ';}
+  .welcome-scene .scene-copy > p {font-size:15px;margin-block:10px 14px;}
+  .trust-line {margin-top:14px;}
+}
+@media(min-width:470px) and (max-width:767px) and (max-height:670px) {
+  .welcome-scene form {flex-direction:row;}
+  .welcome-scene .trail-cta {padding-inline:14px;}
+}
+@media(max-width:365px) {
+  [data-world] .app-top > div > a:first-child span {font-size:18px;}
+  [data-world] .app-top > div > a:first-child {gap:4px;}
+  .ideas-heading button svg {display:none;}
+  .account-entry {padding-inline:7px;font-size:12px;}
+  [data-world] .app-top nav {gap:0;}
+  [data-world] .app-top > div > a:first-child img {width:24px;height:24px;}
+  .ideas-heading h2, .journey-tools h1 {font-size:17px;}
+  .step-buttons button {flex:1 1 auto;}
+}
+
+.journey-stats {
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;
+  border-top:1px solid #ffffff2a;color:#d1e6e3;font-size:14px;
+  padding:18px 0 36px;
+}
+.journey-stats a, .journal-entry {display:inline-flex;min-height:42px;align-items:center;gap:8px;}
+.journey-stats a {margin-right:auto;color:var(--honey);font-weight:750;}
+.journal-entry {justify-content:center;width:38px;}
+.journal-entry:hover, .more-goals:hover {text-decoration:underline; color:var(--honey);}
+.start-context h1 {text-wrap:balance;}
+.welcome-scene .trail-back {margin-bottom:14px;}
+@media(max-width:399px) {
+  .journal-entry {display:none;}
+  .domain-options button {flex:1 0 26%;justify-content:center;}
+  .journey-stats {font-size:13px;gap:8px 14px;}
+}
+@media(min-width:768px) and (max-width:960px) {
+  .welcome-scene form {flex-direction:column;gap:14px;}
+  .scene-copy {width:50%;}
+  .expedition::before {background-position:56% center;}
+  .expedition::after {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#011d2466 0%,#011d2477 47%,transparent 66%);}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .start-context .scene-copy, .step-content {animation:arrival 260ms cubic-bezier(.2,.8,.2,1);}
+  @keyframes arrival {from {opacity:.75;transform:translateY(8px)} to {opacity:1;transform:translateY(0)}}
+}

@@ -48,6 +48,7 @@ export function Button({ variant = 'primary', size = 'md', loading, forceState, 
   return (
     <motion.button
       type="button"
+      data-variant={variant}
       data-force={forceState}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -55,7 +56,7 @@ export function Button({ variant = 'primary', size = 'md', loading, forceState, 
       whileTap={{ scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 500, damping: 30 }}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center gap-2 font-semibold tracking-[0.04em] uppercase whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+        'inline-flex shrink-0 items-center justify-center gap-2 font-bold whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
         !loading && 'disabled:opacity-45',
         variants[variant],
         sizes[size],

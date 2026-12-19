@@ -1,0 +1,283 @@
+/* Shared frame for the planner, progress and character pages. */
+.page-body {width:var(--trail-width); max-width:none; padding-inline:0;}
+.page-body > * {min-width:0;}
+.app-top nav > .journal-entry {
+  position:relative; display:grid; place-items:center; width:40px; border-radius:8px;
+}
+.journal-prize {position:absolute; top:7px; right:5px; width:8px; height:8px; background:var(--honey); border-radius:50%;}
+.app-top .journal-entry:hover {background:#ffffff12;}
+@media (min-width:1024px) and (max-width:1199px) {
+  .app-top nav > a:nth-child(-n+4) {margin-right:0; padding-inline:8px;}
+  .app-top .account-entry {padding-inline:10px;}
+}
+@media (max-width:399px) {
+  .app-top nav > .journal-entry {display:none;}
+}
+
+.chapter-scene {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:16px;
+  margin-top:clamp(18px,2.1vw,32px); background:#011d24;
+}
+.chapter-scene::before, .chapter-scene::after {
+  content:''; position:absolute; inset:0; pointer-events:none; z-index:-1; border-radius:inherit;
+}
+.chapter-scene::before {
+  background:linear-gradient(90deg,#001820ee,#001b22c9 32%,#001b2200 65%),var(--view) 72% var(--horizon,50%) / cover no-repeat;
+}
+.chapter-scene::after {box-shadow:inset 0 0 0 1px #caede625;}
+.planner-scene {--view:url('/art/planning.webp');}
+.progress-scene {--view:url('/art/sommet.webp'); --horizon:12%;}
+.camp-scene {--view:url('/art/camp.webp');}
+.chapter-copy {
+  padding:clamp(26px,2.5vw,38px) 0 clamp(26px,2.5vw,38px) clamp(24px,3.25vw,52px);
+  width:min(620px,59%); overflow-wrap:anywhere;
+}
+.chapter-copy h1 {
+  font:700 clamp(42px,4.6vw,68px)/1 var(--pixel);
+  letter-spacing:-.045em; color:var(--paper);
+}
+.chapter-copy h1 em {font-style:normal;color:var(--honey);}
+.chapter-copy > p {margin-top:12px; font-size:17px; font-weight:550; line-height:1.45; color:#e8f3ef; max-width:46ch;}
+.chapter-actions {margin-top:23px; margin-bottom:5px; display:flex; gap:14px; flex-wrap:wrap;}
+.chapter-actions > button {min-height:46px; height:auto; font-size:15px; gap:9px; padding-inline:16px;}
+.chapter-link {display:inline-flex; gap:9px; align-items:center; margin-top:16px; min-height:32px; font-weight:800; font-size:15px; color:var(--honey);}
+.chapter-link:hover, .planner-start :is(a,button):hover {text-decoration:underline; text-underline-offset:4px;}
+.chapter-link > svg {transition:transform 180ms;}
+.chapter-link:hover > svg {transform:translateX(4px);}
+
+/* Keep the same hierarchy and touch targets inside the planner and dialogs. */
+button[data-variant] {border-radius:8px; font-weight:750;}
+button:is([data-variant=primary],[data-variant=pill]) {
+  background:var(--honey);color:var(--forest);box-shadow:inset 0 2px #fff3c285,0 3px 0 #bb761d;
+}
+button:is([data-variant=primary],[data-variant=pill]):not(:disabled):hover {background:#ffdc84;}
+button[data-variant=secondary],button[data-variant=danger] {box-shadow:inset 0 0 0 1px #10201f24,0 2px 0 #10201f24;}
+button[data-variant=glass] {box-shadow:inset 0 0 0 1px #fff5;}
+.segmented {border-radius:10px;}
+.segmented > button {font-weight:750; border-radius:7px;}
+.segmented > button > .absolute {border-radius:7px;}
+.calendar-options {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  margin-block:clamp(22px,2.1vw,32px) 18px;
+}
+.calendar-options h2 {font:700 32px/1.1 var(--pixel); letter-spacing:-.03em;}
+.calendar-options .segmented {background:#10353d; box-shadow:inset 0 0 0 1px #ffffff26;}
+.calendar-options .segmented > button {font-size:14px; height:36px; min-width:96px; white-space:nowrap;}
+.calendar-options [aria-checked=true] {color:var(--forest);}
+.calendar-options [aria-checked=true] > .absolute {background:var(--honey);}
+.planner-page .board-scroller {min-height:270px;}
+.planner-page [data-day]:not([data-hot],[data-over]) {box-shadow:inset 0 0 0 1px var(--color-column-edge);}
+.planner-page [data-day] > header {font-weight:750;}
+.planner-page [data-day] > div > button:last-child {border-radius:7px;}
+.planner-page [data-today]:not([data-hot],[data-over]) {background:#113b3f; box-shadow:inset 0 0 0 2px var(--honey);}
+.planner-page [data-today] :is(h2, .bg-today + *) {color:var(--honey);}
+.planner-page .bg-today {background:var(--honey);animation:none;}
+.planner-page [data-chip] {border-radius:10px;}
+.planner-page [data-chip] .font-display {font:700 22px/1 var(--pixel);}
+.planner-page [data-chip][aria-pressed=true] {background:var(--honey);}
+.planner-page [aria-label="Vue mois"] ol button {border-radius:9px;}
+.planner-start {display:flex; align-items:center; gap:10px; color:#c1d8d6; margin-block:8px 20px; flex-wrap:wrap;}
+.planner-start a, .planner-start button {display:flex; align-items:center; gap:7px; font-weight:750; font-size:14px; min-height:42px;}
+.planner-start button {margin-left:auto; color:var(--honey);}
+
+/* Progress. */
+.journey-counts {display:flex; margin-top:18px; gap:clamp(18px,2.2vw,34px);}
+.journey-counts > div,.milestones dl > div {display:flex; flex-direction:column-reverse; justify-content:flex-end;}
+.journey-counts > div + div {border-left:1px solid #ffffff47; padding-left:clamp(18px,2.2vw,34px);}
+.journey-counts dt,.milestones dt {font-size:14px; font-weight:650; color:#d5eae7;}
+.journey-counts dd,.milestones dd {font:700 34px/1.1 var(--pixel); color:var(--paper);}
+.stat-tiles > div {padding:18px; overflow-wrap:anywhere;}
+.stat-tiles > div > :first-child {font-weight:800; font-size:14px; color:#355351;}
+.stat-tiles > div > :first-child span {background:#dcece5; color:#0a615b;}
+.stat-tiles > div > :nth-child(2) {font:700 34px/1.2 var(--pixel); color:#0b4247;}
+.stats-charts {display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:20px; margin-top:20px;}
+.page-body h1.font-display {font:700 clamp(32px,4vw,50px)/1 var(--pixel); letter-spacing:-.035em;}
+.page-body h2.font-display, [role=dialog] h2.font-display, .character-panel h2 {
+  font:700 25px/1.15 var(--pixel); text-transform:none; letter-spacing:-.025em;
+}
+.page-body .on-light.shadow-card {border-radius:13px; border:0;}
+.page-body > header.pt-6, .page-body > .page-heading {
+  padding:28px 0 20px; border-bottom:1px solid #ffffff29; margin-bottom:20px;
+}
+.page-body :is(header.pt-6,.page-heading) h1 {color:var(--honey);}
+
+/* Character sheet. */
+.camp-hero {position:absolute; height:83%; width:auto; max-width:28%; object-fit:contain; object-position:center bottom; bottom:7%; left:66%; transform:translateX(-50%); filter:drop-shadow(0 6px 4px #00121980);}
+.camp-scene .chapter-copy {width:min(550px,55%);}
+.camp-level {display:flex; align-items:center; gap:10px; margin:22px 0 10px; max-width:420px; font-weight:700; font-size:14px;}
+.camp-level svg {color:var(--honey);}
+.camp-level strong {font:700 25px/1.1 var(--pixel);}
+.camp-level span {margin-left:auto;}
+.quest-meter {height:10px; overflow:hidden; border-radius:3px; background:#dbdfd5;}
+.quest-meter i {display:block; height:100%; background:#0f8177; transition:width 300ms;}
+.camp-scene .quest-meter {max-width:420px; background:#ffffff38;}
+.camp-scene .quest-meter i {background:var(--honey);}
+.camp-scene .chapter-copy p {font-size:15px;}
+.character-grid {display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px; margin-top:24px;}
+.character-panel {min-width:0; background:#0c3039; padding:clamp(19px,2vw,30px); border-radius:14px; border:1px solid #ffffff20;}
+.character-panel.on-light {color:#0b353b; background:var(--color-card); border:0;}
+.character-panel h2 {font-size:28px;}
+.character-panel p {font-size:15px; margin-top:7px; color:#d0e3df;}
+.character-panel.on-light p {color:#52605e;}
+.attributes ul {display:grid; gap:24px; margin-top:26px;}
+.attribute-label {display:flex; align-items:baseline; gap:9px; margin-bottom:7px;}
+.attribute-label strong {font-weight:850;}
+.attribute-label span {font-size:13px; color:#52605e;}
+.attribute-label b {margin-left:auto; font-size:14px; color:#04665d; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.emblems {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:14px 0 24px;}
+.emblems button {display:flex; flex-direction:column; align-items:center; gap:5px; border-radius:9px; background:#ebe8d9; font-weight:800; font-size:13px; padding:10px 0;}
+.emblems button:hover {box-shadow:inset 0 0 0 1px #0f8177;}
+.emblems button[aria-pressed=true] {background:var(--honey); box-shadow:inset 0 0 0 2px #aa6606;}
+.emblems button[aria-pressed=true] svg {fill:currentColor;}
+.aspirations {display:grid; gap:11px; margin-top:14px;}
+.aspirations input {background:#fffefa;}
+.titles small {float:right; font:800 15px/2 'Nunito Sans', sans-serif; color:var(--honey);}
+.titles ul {margin-top:14px;}
+.titles li {display:flex; align-items:center; gap:10px; font-size:15px; padding-block:12px;}
+.titles li + li {border-top:1px solid #ffffff20;}
+.titles li span {margin-left:auto; text-align:right; font-size:13px; color:#d1e4e1;}
+.titles svg {flex-shrink:0; color:#a2c3c0;}
+.titles .lucide-award {color:var(--honey);}
+.milestones dl {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px 10px; margin-top:20px;}
+.milestones dd {font-size:28px;}
+
+@media (max-width:1023px) {
+  .chapter-copy, .camp-scene .chapter-copy {width:65%;}
+  .chapter-scene::before {background-position:center, 64% var(--horizon,50%);}
+  .chapter-copy h1 {font-size:clamp(36px,5.2vw,50px);}
+  .chapter-actions {gap:10px;}
+  .chapter-actions > button {padding-inline:11px; font-size:14px;}
+  .camp-hero {left:76%;}
+  .stats-charts,.character-grid {grid-template-columns:minmax(0,1fr);}
+  .attributes ul {gap:16px;}
+}
+@media (max-width:767px) {
+  .chapter-scene {--panorama:clamp(128px,37vw,180px); margin-top:16px; border-radius:13px;}
+  .chapter-scene::before {
+    height:var(--panorama);
+    background:linear-gradient(transparent 53%,#011d24),var(--view) 83% var(--horizon,50%) / cover no-repeat;
+  }
+  .chapter-copy, .camp-scene .chapter-copy {width:100%; padding:calc(var(--panorama) - 13px) 19px 19px;}
+  .chapter-copy h1 {font-size:clamp(30px,8.8vw,45px);}
+  .chapter-copy > p {font-size:15px; margin-top:9px; max-width:none;}
+  .chapter-actions {margin-top:15px; flex-direction:column; gap:13px;}
+  .chapter-actions > button {font-size:15px; min-height:44px;}
+  .chapter-actions .step-alt {min-height:42px;}
+  .chapter-link {font-size:14px; margin-top:13px; min-height:38px;}
+  .calendar-options {gap:12px; margin-block:20px 12px;}
+  .calendar-options h2 {font-size:26px;}
+  .calendar-options .segmented > button {min-width:0; padding-inline:10px;}
+  .journey-counts {gap:14px; margin-top:14px;}
+  .journey-counts > div + div {padding-left:14px;}
+  .journey-counts dd {font-size:28px;}
+  .journey-counts dt {font-size:13px; line-height:1.25;}
+  .stat-tiles {gap:10px;}
+  .stat-tiles > div {padding:13px;}
+  .stat-tiles > div > :first-child {font-size:13px; line-height:1.3; gap:3px;}
+  .stat-tiles > div > :first-child span {flex:none; width:24px; height:24px;}
+  .stat-tiles > div > :nth-child(2) {font-size:26px;}
+  .stats-charts, .character-grid {margin-top:15px; gap:15px;}
+  .stats-charts .on-light {padding:16px;}
+  .camp-hero {height:calc(var(--panorama) - 25px); max-width:36%; left:46%; top:6px;}
+  .camp-level {margin-top:16px; max-width:none; font-size:13px; gap:6px;}
+  .camp-level strong {font-size:22px;}
+  .camp-scene .quest-meter {max-width:none;}
+  .camp-scene .chapter-copy p {font-size:14px;}
+  .character-panel h2 {font-size:24px;}
+  .attribute-label {display:grid; grid-template-columns:1fr auto; gap:0 6px;}
+  .attribute-label span {grid-row:2; grid-column:1 / -1;}
+  .titles li {gap:7px; font-size:14px;}
+  .titles li span {font-size:12px;}
+  .emblems {gap:6px;}
+  .emblems button {font-size:12px;}
+  .milestones dd {font-size:24px;}
+  .milestones dt {font-size:13px;}
+}
+@media (max-width:570px) {
+  .calendar-options {flex-direction:column; align-items:stretch;}
+  .calendar-options .segmented > button {width:auto; padding-inline:3px;}
+  .planner-start {justify-content:center; margin-top:0;}
+  .planner-start button {margin-left:0;}
+  .planner-page [aria-label="Vue mois"] ol button {border-radius:6px;}
+}
+@media (max-width:379px) {
+  .chapter-copy, .camp-scene .chapter-copy {padding-inline:14px;}
+  .journey-counts {gap:10px;}
+  .journey-counts > div + div {padding-left:10px;}
+  .stat-tiles > div > :first-child span {display:none;}
+  .stat-tiles > div > :nth-child(2) {font-size:23px;}
+  .character-panel {padding:15px;}
+  .emblems button {font-size:11px;}
+  .milestones dl {grid-template-columns:1fr 1fr;}
+}
+
+/* Each arrow advances the desktop strip by one full calendar day. */
+.board-scroller {
+  --visible-days:4;
+  --col-w:calc((100% - (var(--visible-days) - 1) * var(--col-gap)) / var(--visible-days));
+  width:var(--trail-width); margin-inline:auto;
+}
+.day-arrow {
+  z-index:2; position:absolute; top:0; display:grid; place-items:center;
+  width:40px; height:44px; border-radius:8px; color:#bcdad6;
+}
+.day-arrow.prev {right:calc(100% - var(--board-pad) + 6px);}
+.day-arrow.next {left:calc(100% - var(--board-pad) + 6px);}
+.day-arrow:disabled {opacity:.3; cursor:default;}
+.day-arrow:enabled:hover {color:var(--honey); background:#ffffff0e;}
+.planner-page [data-card] > div:last-child > span:first-child {border-radius:6px;}
+.planner-page [aria-label="Vue semaine"] .edge-fade {align-items:stretch;}
+.planner-page :is([aria-label="Vue semaine"],[aria-label="Vue mois"]) {--col-gap:12px;}
+@media (max-width:1199px) {.board-scroller {--visible-days:3;}}
+@media (max-width:1023px) {
+  .board-scroller {--visible-days:2;}
+  .day-arrow {width:34px;}
+  .day-arrow.prev {right:calc(100% - var(--board-pad));}
+  .day-arrow.next {left:calc(100% - var(--board-pad));}
+}
+@media (max-width:767px) {
+  .progress-scene::before {background-position:center,91% var(--horizon);}
+}
+.study-reminder {
+  display:flex; align-items:center; gap:14px; padding:14px 0 20px;
+  border-top:1px solid #ffffff20; margin-top:12px; font-size:14px; color:#cfe6e3;
+}
+.study-reminder > svg,.study-reminder p:first-child {color:var(--honey); font-weight:800;}
+.study-reminder > div {display:flex; gap:12px; flex-wrap:wrap; flex:1;}
+@media (max-width:767px) {
+  .study-reminder {display:grid; grid-template-columns:20px 1fr auto; gap:8px;}
+  .study-reminder > div {display:block;}
+  .study-reminder button:first-of-type {grid-area:2 / 2; justify-self:start;}
+  .study-reminder button:last-child {grid-area:1 / 3;}
+}
+[role=dialog] h2[id] {font:700 25px/1.1 var(--pixel); letter-spacing:-.025em;}
+[role=dialog] :is(select,[role=radio]) {border-radius:7px;}
+[role=dialog] select {border:1px solid #9aafae;}
+[role=dialog] .segmented button {min-width:max-content;}
+@media (max-width:540px) {
+  [role=dialog] .segmented[aria-label="Durée"] {display:grid; grid-template-columns:repeat(3,minmax(0,1fr));}
+  [role=dialog] .segmented[aria-label="Durée"] button {padding-inline:2px;}
+}
+[role=dialog] .segmented button[aria-checked=true] {color:var(--paper);}
+[role=dialog] .segmented button[aria-checked=true] > .absolute {background:#09665f;}
+.page-body :is(header.pt-6,.page-heading) h1 {overflow-wrap:anywhere;}
+.page-body .on-light :is(li,article,div).border-2 {border-width:1px; border-color:#d5d5c4; border-radius:9px; box-shadow:none;}
+.page-body .border-2:is(span,p) {border-radius:6px; border-width:1px;}
+[data-section="/quests"] .page-heading {--detail-art:url('/art/camp.webp');}
+[data-section="/subjects"] .page-heading {--detail-art:url('/art/planning.webp');}
+[data-section="/defi"] header.pt-6,[data-section="/revue"] header.pt-6 {--detail-art:url('/art/sommet.webp');}
+[data-section^="/epreuve/"] header.pt-6 {--detail-art:url('/art/vallee.webp');}
+[data-section="/quests"] .page-heading,[data-section="/subjects"] .page-heading,
+.page-body > header.pt-6 {
+  background:linear-gradient(90deg,#011d24f5,#011d24cd 46%,#011d2429 90%),var(--detail-art,none) 75% center / cover;
+  padding:clamp(20px,2.4vw,32px); margin-top:24px; border:1px solid #ffffff1c; border-radius:14px;
+}
+.page-body :is(header.pt-6,.page-heading) [data-variant=glass] {background:#082932ed;}
+@media(max-width:767px) {
+  [data-section="/quests"] .page-heading,[data-section="/subjects"] .page-heading,
+  .page-body > header.pt-6 {
+    margin-top:16px;
+    background:linear-gradient(90deg,#011d24f2,#011d249e),var(--detail-art,none) 75% center / cover;
+  }
+  .page-body > .page-heading [data-variant] {height:auto; min-height:44px; padding-block:8px; white-space:normal;}
+}

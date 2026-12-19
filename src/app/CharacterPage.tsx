@@ -1,10 +1,9 @@
-import { ArrowLeft, Award, Flame, Key, Leaf, Lock, Star, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Award, Flame, Key, Leaf, Lock, Star, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Field, Input } from '../components/Field'
 import type { Item, LogEntry } from '../data'
 import { ATTRIBUTES } from '../lib/attributes'
-import { cx } from '../lib/cx'
 import { longDayLabel } from '../lib/dates'
 import { formatDuration } from '../lib/format'
 import type { Emblem, Quest } from '../lib/quest'
@@ -60,186 +59,103 @@ export function CharacterPage({ items, log, quest, today, onSaveQuest }: {
     onSaveQuest({ ...quest, aspirations })
   }
 
+  const maxLevel = world.level >= 21
   return (
-    <PageShell>
-      <header className="pt-6">
-        <Link href="/" className="inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-white/85 hover:text-white">
-          <ArrowLeft className="size-4" aria-hidden />
-          Tes objectifs
-        </Link>
-        <p className="mt-3 text-[12px] font-semibold tracking-[0.18em] text-[#ffd166] uppercase">Fiche</p>
-        <h1 className="mt-2 font-display text-[clamp(22px,6vw,30px)] leading-[1.25] text-white">Ton personnage</h1>
-        <p className="mt-2 max-w-[54ch] text-[15px] text-white/85">
-          Niv. {world.level} · {world.sum} / 500 points · {world.counts.days} jours travaillés
-          {world.firstDay ? ` depuis le ${longDayLabel(world.firstDay)}` : ''}.
-        </p>
-      </header>
-
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="grid gap-5">
-          <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-            <div className="flex items-center gap-4">
-              <span
-                className="grid size-16 shrink-0 place-items-center border-2 border-[#10201f] shadow-[3px_3px_0_rgb(16_32_31/0.25)]"
-                style={{ backgroundColor: '#ffd166', color: '#10201f' }}
-              >
-                <EmblemIcon className="size-8" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <h2 className="font-display text-[12px] leading-[1.7]">NIV. {world.level}</h2>
-                <p className="mt-1 text-[13px] text-ink-soft">
-                  {world.sum} / 500 points · {world.counts.goals} quête{world.counts.goals > 1 ? 's' : ''} ouverte
-                  {world.counts.goals > 1 ? 's' : ''}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 flex gap-1" aria-hidden>
-              {Array.from({ length: 10 }, (_, i) => (
-                <span
-                  key={i}
-                  className="h-2 flex-1 border border-[#10201f]/25"
-                  style={{ backgroundColor: i < Math.round(world.progress * 10) ? '#ffd166' : '#ded7c3' }}
-                />
-              ))}
-            </div>
-            <p className="mt-2 text-[12px] text-ink-soft">
-              {world.level >= 21 ? 'Niveau maximum atteint.' : `Niveau ${world.level + 1} dans ${toNext} points.`} Le niveau est la somme des
-              cinq attributs : il raconte un profil, pas une ancienneté.
-            </p>
-
-            <ul className="mt-5 grid gap-4 border-t-2 border-line pt-5">
-              {ATTRIBUTES.map((attr) => {
-                const value = world.attributes[attr.key]
-                return (
-                  <li key={attr.key}>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[14px] font-semibold">{attr.name}</span>
-                      <span className="font-display text-[11px] text-teal-900">{value} / 100</span>
-                    </div>
-                    <div className="mt-1.5 flex gap-1" aria-hidden>
-                      {Array.from({ length: 10 }, (_, i) => (
-                        <span
-                          key={i}
-                          className={cx('h-1.5 flex-1 border border-[#10201f]/25', i < Math.round(value / 10) ? 'bg-teal-700' : 'bg-line')}
-                        />
-                      ))}
-                    </div>
-                    <p className="mt-1 text-[12px] text-ink-soft">{attr.note}</p>
-                  </li>
-                )
-              })}
-            </ul>
-            <p className="mt-4 border-t-2 border-line pt-3 text-[12px] text-ink-soft">
-              Savoir et Mémoire descendent quand une notion s’efface. Discipline et Audace ne descendent jamais : une pause ne retire rien.
-            </p>
-          </section>
-
-          <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-[11px] leading-[1.8]">TITRES</h2>
-              <span className="text-[12px] text-ink-soft">
-                {unlocked.length} / {TITLES.length}
-              </span>
-            </div>
-            <ul className="mt-4 grid gap-2">
-              {TITLES.map((title) => {
-                const has = title.test(world)
-                return (
-                  <li
-                    key={title.name}
-                    className={cx(
-                      'flex items-center gap-3 border-2 px-3 py-2.5',
-                      has ? 'border-[#10201f] bg-[#ffd166]/35' : 'border-[#10201f]/20 bg-white/50',
-                    )}
-                  >
-                    <span className={cx('grid size-8 shrink-0 place-items-center border-2 border-[#10201f]', has ? 'bg-[#ffd166]' : 'bg-[#efe7d3]')}>
-                      {has ? <Award className="size-4" aria-hidden /> : <Lock className="size-4 text-ink-soft" aria-hidden />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className={cx('text-[13.5px] font-semibold', !has && 'text-ink/70')}>{title.name}</p>
-                      <p className="text-[12px] text-ink-soft">{has ? 'Débloqué' : title.condition}</p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+    <PageShell wide>
+      <header className="chapter-scene camp-scene">
+        <img className="camp-hero" src={import.meta.env.BASE_URL + 'mascot.png'} alt="" />
+        <div className="chapter-copy">
+          <h1>Mon <em>personnage</em></h1>
+          <div className="camp-level">
+            <EmblemIcon aria-label={emblem.label} size={25} fill="currentColor" />
+            <strong>Niveau {world.level}</strong>
+            <span>{world.sum} / 500 points</span>
+          </div>
+          <div className="quest-meter" aria-hidden>
+            <i style={{ width: `${maxLevel ? 100 : world.progress * 100}%` }} />
+          </div>
+          <p>{maxLevel ? 'Niveau maximum atteint !' : `Encore ${toNext} point${toNext > 1 ? 's' : ''} pour atteindre le niveau ${world.level + 1}.`}</p>
+          <Link className="chapter-link" href="/">Retour à mes quêtes <ArrowRight size={17} aria-hidden /></Link>
         </div>
-
-        <aside className="grid gap-5">
-          <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-            <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU VEUX ÊTRE</h2>
-            <p className="mt-2 text-[13px] text-ink-soft">
-              Trois phrases qui disent la personne que tu cherches à devenir. Les objectifs concrets, eux, se forgent dans le monde : chacun
-              rejoint un domaine de vie et y devient une quête.
-            </p>
-            <div className="mt-4 grid gap-3">
-              {ASPIRATIONS.map((label, index) => (
-                <AspirationField
-                  key={label}
-                  label={label}
-                  value={quest.aspirations[index] ?? ''}
-                  onSave={(text) => saveAspiration(index, text)}
-                />
-              ))}
-            </div>
-          </section>
-
-          <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-            <h2 className="font-display text-[11px] leading-[1.8]">APPARENCE</h2>
-            <p className="mt-2 text-[13px] text-ink-soft">L’écusson de ta fiche. Il ne change rien d’autre.</p>
-            <div role="radiogroup" aria-label="Écusson" className="mt-3 grid grid-cols-4 gap-2">
-              {EMBLEM_KEYS.map((key) => {
-                const meta = EMBLEM_META[key]
-                const Icon = meta.icon
-                const on = quest.emblem === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={meta.label}
-                    title={meta.label}
-                    onClick={() => onSaveQuest({ ...quest, emblem: key })}
-                    className={cx(
-                      'grid h-12 place-items-center border-2 border-[#10201f] shadow-[2px_2px_0_rgb(16_32_31/0.2)] transition-colors',
-                      on ? 'bg-[#ffd166]' : 'bg-white hover:bg-[#f3efe2]',
-                    )}
-                  >
-                    <Icon className="size-5" aria-hidden />
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-
-          <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-            <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU AS FAIT</h2>
-            <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
-              {[
-                { label: 'Objectifs', value: `${world.counts.goals}` },
-                { label: 'Maîtrisées', value: `${world.counts.mastered}` },
-                { label: 'Cartes', value: `${world.counts.cards}` },
-                { label: 'Épreuves', value: `${world.counts.plays}` },
-                { label: 'Minutes', value: formatDuration(world.counts.minutes) },
-                { label: 'Actes', value: `${world.counts.acts}` },
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <dt className="text-[11px] tracking-[0.08em] text-ink-soft uppercase">{stat.label}</dt>
-                  <dd className="mt-0.5 font-display text-[12px] text-teal-900">{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
-            <Link
-              href="/"
-              className="mt-4 inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-teal-900 underline decoration-teal-900/40 underline-offset-4"
-            >
-              Retour aux objectifs
-            </Link>
-          </section>
-        </aside>
+      </header>
+      <div className="character-grid">
+        <section className="character-panel attributes on-light">
+          <h2>Mes attributs</h2>
+          <p>Chaque tranche de 25 points te fait gagner un niveau.</p>
+          <ul>
+            {ATTRIBUTES.map(({ key, name, note }) => {
+              const value = world.attributes[key]
+              return (
+                <li key={key}>
+                  <div className="attribute-label">
+                    <strong>{name}</strong>
+                    <span>{note}</span>
+                    <b>{value} / 100</b>
+                  </div>
+                  <div className="quest-meter" aria-hidden><i style={{ width: `${value}%` }} /></div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+        <section className="character-panel identity on-light">
+          <h2>Mon emblème</h2>
+          <div className="emblems" role="group" aria-label="Mon emblème">
+            {EMBLEM_KEYS.map((key) => {
+              const { icon: Icon, label } = EMBLEM_META[key]
+              return (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={emblem === EMBLEM_META[key]}
+                  onClick={() => onSaveQuest({ ...quest, emblem: key })}
+                >
+                  <Icon size={22} aria-hidden />{label}
+                </button>
+              )
+            })}
+          </div>
+          <h2>Mes aspirations</h2>
+          <div className="aspirations">
+            {ASPIRATIONS.map((label, index) => (
+              <AspirationField key={label} label={label} value={quest.aspirations[index] ?? ''} onSave={(text) => saveAspiration(index, text)} />
+            ))}
+          </div>
+        </section>
+        <section className="character-panel titles">
+          <h2>Mes titres <small>{unlocked.length} / {TITLES.length}</small></h2>
+          <ul>
+            {TITLES.map(({ name, condition, test }) => {
+              const earned = test(world)
+              const Badge = earned ? Award : Lock
+              return (
+                <li key={name}>
+                  <Badge size={18} aria-label={earned ? 'Obtenu' : 'À débloquer'} />
+                  <strong>{name}</strong>
+                  <span>{condition}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+        <section className="character-panel milestones">
+          <h2>Mon parcours</h2>
+          <p>{world.counts.days} jour{world.counts.days > 1 ? 's' : ''} travaillé{world.counts.days > 1 ? 's' : ''}
+            {world.firstDay ? ` depuis le ${longDayLabel(world.firstDay)}` : ''}</p>
+          <dl>
+            {[
+              ['Objectifs', world.counts.goals],
+              ['Notions maîtrisées', world.counts.mastered],
+              ['Cartes', world.counts.cards],
+              ['Épreuves', world.counts.plays],
+              ['Temps', formatDuration(world.counts.minutes)],
+              ['Actes', world.counts.acts],
+            ].map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+          <Link className="chapter-link" href="/stats">Voir mes progrès <ArrowRight size={17} aria-hidden /></Link>
+        </section>
       </div>
     </PageShell>
   )

@@ -37,7 +37,7 @@ export function PlanDialog({
   /** Set when re-planning an existing test. */
   existing: Item | null
   onConfirm: (plan: Plan) => void
-  onReset: () => void
+  onReset?: () => void
 }) {
   const { list, get } = useSubjects()
   const fallback = list[0]?.id ?? ''
@@ -105,7 +105,7 @@ export function PlanDialog({
       width={560}
       footer={
         <>
-          {!existing && (
+          {!existing && onReset && (
             <Button variant="link" size="sm" onClick={onReset} className="mr-auto">
               {copy.resetDemo}
             </Button>

@@ -48,7 +48,7 @@ export function FieldGroup({ label, hint, children }: { label: string; hint?: Re
 }
 
 const control =
-  'h-10 w-full rounded-[2px] bg-[#f3f6f6] px-3 text-[14.5px] text-ink shadow-[inset_0_0_0_1px_#dbe2e2] outline-none transition-shadow placeholder:text-[#6f7c7b] focus:bg-white focus:shadow-[inset_0_0_0_1.5px_var(--color-teal-700),0_0_0_4px_rgb(11_128_120/0.12)] data-[force=focus]:bg-white data-[force=focus]:shadow-[inset_0_0_0_1.5px_var(--color-teal-700),0_0_0_4px_rgb(11_128_120/0.12)] aria-invalid:shadow-[inset_0_0_0_1.5px_#dc2626,0_0_0_4px_rgb(220_38_38/0.1)] disabled:cursor-not-allowed disabled:opacity-55'
+  'h-11 w-full rounded-[8px] bg-white px-3 text-[16px] text-ink shadow-[inset_0_0_0_1px_#dbe2e2] outline-none transition-shadow placeholder:text-[#596767] focus:bg-white focus:shadow-[inset_0_0_0_1.5px_var(--color-teal-700),0_0_0_4px_rgb(11_128_120/0.12)] data-[force=focus]:bg-white data-[force=focus]:shadow-[inset_0_0_0_1.5px_var(--color-teal-700),0_0_0_4px_rgb(11_128_120/0.12)] aria-invalid:shadow-[inset_0_0_0_1.5px_#dc2626,0_0_0_4px_rgb(220_38_38/0.1)] disabled:cursor-not-allowed disabled:opacity-55'
 
 export function Input({ className, forceState, ...rest }: ComponentPropsWithoutRef<'input'> & { forceState?: 'focus' }) {
   return <input data-force={forceState} className={cx(control, className)} {...rest} />
@@ -83,7 +83,7 @@ export function Segmented<T extends string | number>({
       role="radiogroup"
       aria-label={name}
       className={cx(
-        'flex flex-wrap gap-1 p-1',
+        'segmented flex flex-wrap gap-1 p-1',
         glass ? 'rounded-[2px] bg-white/12 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-sm' : 'rounded-[2px] bg-[#f3f6f6] shadow-[inset_0_0_0_1px_#dbe2e2]',
         className,
       )}
@@ -92,8 +92,9 @@ export function Segmented<T extends string | number>({
         e.preventDefault()
         const i = options.indexOf(value)
         const next = options[(i + (e.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length]!
+        const group = e.currentTarget
         onChange(next)
-        requestAnimationFrame(() => e.currentTarget.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
+        requestAnimationFrame(() => group.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
       }}
     >
       {options.map((o) => {

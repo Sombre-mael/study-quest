@@ -1,6 +1,6 @@
 import { Flag } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useMemo, type CSSProperties } from 'react'
+import { useMemo } from 'react'
 
 import { OverPill } from '../components/Pill'
 import { SubjectChip } from '../components/SubjectChip'
@@ -29,7 +29,7 @@ export function MonthView({ items, today, anchor, settings }: { items: Item[]; t
   const go = (d: ISODate) => navigate(`/planning/mois?d=${d}`, { replace: true })
 
   return (
-    <section aria-label="Vue mois" className="flex flex-1 flex-col pb-[13px]" style={{ '--board-pad': 'clamp(16px, 2.8vw, 40px)' } as CSSProperties}>
+    <section aria-label="Vue mois" className="flex flex-1 flex-col pb-[13px]">
       <CalendarToolbar
         unit="month"
         label={monthLabel(first)}
@@ -74,6 +74,7 @@ export function MonthView({ items, today, anchor, settings }: { items: Item[]; t
               >
                 <button
                   type="button"
+                  data-today={isToday || undefined}
                   onClick={() => navigate(`/planning?d=${date}`)}
                   aria-label={`${summary}. Ouvrir dans le planning`}
                   className={cx(
@@ -101,7 +102,7 @@ export function MonthView({ items, today, anchor, settings }: { items: Item[]; t
                     )}
                   </span>
                   {/* Wider screens: the first few cards by name. */}
-                  <span className="mt-1.5 hidden min-w-0 flex-col gap-1 sm:flex" aria-hidden>
+                  <span className="mt-1.5 hidden w-full min-w-0 flex-col gap-1 sm:flex" aria-hidden>
                     {list.slice(0, 3).map((it) => (
                       <span
                         key={it.id}

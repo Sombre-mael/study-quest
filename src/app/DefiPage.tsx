@@ -526,7 +526,7 @@ function Finished({
       <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
         <div className="flex items-center gap-2">
           <Sparkles className="size-5 text-[#b45309]" aria-hidden />
-          <h2 className="font-display text-[11px] leading-[1.8]">TA PREUVE</h2>
+          <h2 className="font-display text-[11px] leading-[1.8]">Ta preuve</h2>
         </div>
         <p className="mt-2 text-[13px] leading-[1.45] text-ink-soft">Un cas neuf, ta réponse, la comparaison. Pas un badge.</p>
 
@@ -576,7 +576,7 @@ function Finished({
 
       <aside className="grid gap-5">
         <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-          <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU SAIS FAIRE</h2>
+          <h2 className="font-display text-[11px] leading-[1.8]">Ce que tu sais faire</h2>
           <p className="mt-1 text-[12.5px] text-ink-soft">Sept gestes, dans l’ordre où tu les as appris.</p>
           <ol className="mt-3 grid gap-2">
             {gains.map((it) => (
@@ -597,7 +597,7 @@ function GainedList({ run, days }: { run: DefiRun | null; days: DefiDay[] }) {
   const solved = days.filter((it) => defiRecord(run, it.day))
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-      <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU SAIS DÉJÀ</h2>
+      <h2 className="font-display text-[11px] leading-[1.8]">Ce que tu sais déjà</h2>
       {solved.length === 0 ? (
         <p className="mt-2 text-[13px] leading-[1.45] text-ink-soft">Rien encore — la première scène suffit pour ce soir.</p>
       ) : (
@@ -621,7 +621,7 @@ function GainedList({ run, days }: { run: DefiRun | null; days: DefiDay[] }) {
 function ProofNote() {
   return (
     <section className="on-light border-2 border-[#10201f]/20 bg-[#fff8e6] p-5 text-ink">
-      <h2 className="font-display text-[11px] leading-[1.8]">LA RÈGLE DU JEU</h2>
+      <h2 className="font-display text-[11px] leading-[1.8]">La règle du jeu</h2>
       <ul className="mt-2 grid gap-2 text-[12.5px] leading-[1.35]">
         {['Une scène, deux choix', 'Trois cartes au maximum', 'Changer de cas remet les sept jours à zéro', 'Jour 7 : aucun indice'].map((rule) => (
           <li key={rule} className="flex items-baseline gap-2">

@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarDays, CalendarRange, ChartColumn, Cloud, Columns3, Download, Eraser, Map, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
+import { BookOpen, ContactRound, UserRound, CalendarCheck, CalendarDays, CalendarRange, ChartColumn, Cloud, Columns3, Download, Eraser, Map, MoreHorizontal, Palette, Printer, RotateCcw, Settings2, Shapes, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useRef, useState, type ReactElement } from 'react'
 
 import { Segmented } from '../components/Field'
@@ -10,14 +10,13 @@ import { cx } from '../lib/cx'
 import type { GameState } from '../lib/game'
 import { Link, navigate } from '../lib/router'
 import type { StoragePersistence } from '../lib/storage'
-import { GameHud } from './GameHud'
 
 export type PlannerView = 'days' | 'week' | 'month'
 export const viewPaths: Record<PlannerView, string> = { days: '/planning', week: '/planning/semaine', month: '/planning/mois' }
 const viewLabels: Record<PlannerView, string> = { days: 'Jours', week: 'Semaine', month: 'Mois' }
 const viewIcons: Record<PlannerView, ReactElement> = { days: <Columns3 aria-hidden />, week: <CalendarRange aria-hidden />, month: <CalendarDays aria-hidden /> }
 
-/** Days / Week / Month. Lives in the header on wide screens, under the hero on phones. */
+/** One switcher above the calendar at every screen size. */
 export function ViewSwitcher({ view, name, anchor }: { view: PlannerView; name: string; anchor?: string | null }) {
   return (
     <Segmented
@@ -59,6 +58,7 @@ export function AppHeader({
   view,
   anchor,
   empty,
+  connected,
   game,
   onSettings,
   onFresh,
@@ -72,6 +72,7 @@ export function AppHeader({
   view: PlannerView | null
   anchor: string | null
   empty: boolean
+  connected: boolean
   game: GameState
   onSettings: () => void
   onFresh: () => void
@@ -97,17 +98,11 @@ export function AppHeader({
             title: 'Ce navigateur peut effacer tes données (mode privé, espace disque, nettoyage). Exporte une sauvegarde pour la garder.',
           } as const)
   return (
-    <header className="no-print relative z-20 flex h-[62px] shrink-0 items-center justify-between gap-3 px-[clamp(16px,2.8vw,40px)]">
+    <header className="app-top no-print relative z-20 flex h-[62px] shrink-0 items-center justify-between gap-3 px-[clamp(16px,2.8vw,40px)]">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Logo label={copy.brand} />
-        <GameHud game={game} />
       </div>
       <nav aria-label="Navigation principale" className="flex items-center gap-1 sm:gap-1.5">
-        {view && (
-          <div className="mr-1.5 hidden md:block">
-            <ViewSwitcher view={view} name="Vue du planning" anchor={anchor} />
-          </div>
-        )}
         <NavLink href="/" active={path === '/' || path === '/monde'} icon={<Map aria-hidden />}>
           Objectifs
         </NavLink>
@@ -117,6 +112,20 @@ export function AppHeader({
         <NavLink href="/stats" active={path === '/stats'} icon={<ChartColumn aria-hidden />}>
           Progrès
         </NavLink>
+        <NavLink href="/personnage" active={path === '/personnage'} icon={<ContactRound aria-hidden />}>
+          Personnage
+        </NavLink>
+        <button type="button" className="account-entry" onClick={onAccount}>
+          <UserRound size={17} aria-hidden />
+          {connected || !empty ? 'Mon compte' : 'Se connecter'}
+        </button>
+        {!empty && (
+          <Link href="/quests" className="journal-entry" aria-label="Journal de jeu" aria-current={path === '/quests' ? 'page' : undefined}
+            title={`Journal de jeu · ${game.level.xp} XP · ${game.goal.minutes}/${game.goal.target} min`}>
+            <BookOpen aria-hidden size={19} />
+            {game.chest.available && <span className="journal-prize"><span className="sr-only">Coffre disponible</span></span>}
+          </Link>
+        )}
         <IconButton ref={more} tone="dark" label="Plus" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <MoreHorizontal />
         </IconButton>
@@ -126,6 +135,7 @@ export function AppHeader({
           open={open}
           onClose={() => setOpen(false)}
           items={[
+            { label: 'Journal de jeu', icon: <BookOpen />, onSelect: () => navigate('/quests') },
             { label: 'Domaines du planning…', icon: <Shapes />, onSelect: () => navigate('/subjects') },
             { label: 'Ton temps et le minuteur…', icon: <Settings2 />, onSelect: onSettings },
             { label: 'Compte et synchronisation…', icon: <Cloud />, onSelect: onAccount },

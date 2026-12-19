@@ -129,6 +129,28 @@ const FALLBACK: Record<string, Gesture> = {
  */
 type Lens = { id: string; words: string[]; stages: Gesture[] }
 
+// These two situations can belong to a learning goal, a job or a creative project.
+const projectContexts: Lens[] = [
+  {
+    id: 'mobile',
+    words: ['appli mobile', 'application mobile', 'app mobile', 'ecran mobile'],
+    stages: [
+      { text: 'Dessine un seul écran de ton application sur papier. Indique où appuyer en premier.', why: 'Tu peux tester la première action sans avoir à coder l’écran.' },
+      { text: 'Montre le croquis à quelqu’un et demande-lui où il appuierait.', why: 'Son premier choix te montre ce qui est déjà clair.' },
+      { text: 'Modifie un élément du croquis et refais le test.', why: 'En changeant une seule chose, tu peux comparer les deux essais.' },
+    ],
+  },
+  {
+    id: 'backend',
+    words: ['backend', 'back-end', 'back end', 'cote serveur'],
+    stages: [
+      { text: 'Trace le trajet d’une requête entre l’application, le serveur et la base de données.', why: 'Le schéma te permet de vérifier ce que chaque étape reçoit et renvoie.' },
+      { text: 'Choisis une requête de ton projet et compare sa réponse à ton schéma.', why: 'Tu peux repérer la première différence entre ta prévision et le résultat.' },
+      { text: 'Explique comment le serveur doit répondre si la donnée demandée est absente.', why: 'Ce cas te permet de préciser ce que l’application devra afficher.' },
+    ],
+  },
+]
+
 const LENSES: Record<string, Lens[]> = {
   corps: [
     {
@@ -160,6 +182,7 @@ const LENSES: Record<string, Lens[]> = {
     },
   ],
   esprit: [
+    ...projectContexts,
     {
       id: 'reviser',
       words: ['revis', 'seul'],
@@ -218,6 +241,7 @@ const LENSES: Record<string, Lens[]> = {
     },
   ],
   metier: [
+    ...projectContexts,
     {
       id: 'reunion',
       words: ['reunion', 'prise de parole', 'prendre la parole', 'meeting'],
@@ -247,6 +271,7 @@ const LENSES: Record<string, Lens[]> = {
     },
   ],
   creation: [
+    ...projectContexts,
     {
       id: 'page-blanche',
       words: ['page blanche', 'blanc', 'vierge', 'commencer', 'demarrer'],
@@ -306,6 +331,13 @@ export function suggestStep(goal: Goal): NextStep {
   const fallback = FALLBACK[goal.domainId] ?? FALLBACK.esprit!
   const stages = stageList(goal)
   if (last?.outcome === 'not-yet') {
+    const context = situationLens(goal)
+    if (context === 'mobile') {
+      return { text: 'Dessine seulement le bouton principal et donne-lui un nom.', why: 'Ce bouton représente la première chose à faire dans ton application.', situation: goal.situation, from: 'suggested' }
+    }
+    if (context === 'backend') {
+      return { text: 'Écris en une phrase ce que l’application demande au serveur.', why: 'Tu pourras compléter la réponse après avoir précisé la demande.', situation: goal.situation, from: 'suggested' }
+    }
     return { ...fallback, situation: goal.situation, from: 'suggested' }
   }
   const worked = goal.attempts.filter((attempt) => attempt.outcome === 'worked').length

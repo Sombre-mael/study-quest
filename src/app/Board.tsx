@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
 import type { Item, Settings } from '../data'
 import { addDays, dayRange, type ISODate } from '../lib/dates'
@@ -12,7 +13,6 @@ export function Board({
   actions,
   onAdd,
   onMove,
-  scrollTarget,
   focusDate,
   settings,
 }: {
@@ -24,8 +24,6 @@ export function Board({
   actions: CardActions
   onAdd: (date: ISODate) => void
   onMove: (id: string, date: ISODate, index: number) => void
-  /** Bump to scroll a day into view (e.g. after planning a test). */
-  scrollTarget: { date: ISODate; n: number } | null
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const { hotDay, onDragMove, onDrop } = useDayDnd(onMove, scroller)
@@ -49,23 +47,44 @@ export function Board({
     return m
   }, [items])
 
-  const scrollToDay = useCallback((date: ISODate, smooth: boolean) => {
+  const [edges, setEdges] = useState({ start: false, end: false })
+  const updateEdges = useCallback(() => {
     const el = scroller.current
-    const col = el?.querySelector<HTMLElement>(`[data-day="${date}"]`)
-    if (!el || !col) return
-    const pad = parseFloat(getComputedStyle(el).scrollPaddingInlineStart) || 0
-    el.scrollTo({ left: col.offsetLeft - pad, behavior: smooth ? 'smooth' : 'auto' })
+    if (!el || !el.clientWidth) return
+    const start = el.scrollLeft < 1
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+    setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }))
   }, [])
 
-  // Open on yesterday so today sits second, as in the reference; phones open on today.
+  // A new card can change the height. Only a width change should recenter the strip.
   useLayoutEffect(() => {
-    const anchor = focusDate ?? today
-    scrollToDay(window.innerWidth < 768 ? anchor : addDays(anchor, -1), false)
-  }, [scrollToDay, today, focusDate])
+    const el = scroller.current
+    if (!el) return
+    let width = 0
+    const align = () => {
+      if (width === el.clientWidth) return
+      width = el.clientWidth
+      const date = addDays(focusDate ?? today, width < 780 ? 0 : -1)
+      const col = el.querySelector<HTMLElement>(`[data-day="${date}"]`)
+      if (col) el.scrollTo({ left: col.offsetLeft, behavior: 'instant' })
+      updateEdges()
+    }
+    const observer = new ResizeObserver(align)
+    observer.observe(el)
+    align()
+    return () => observer.disconnect()
+  }, [today, focusDate, updateEdges])
 
-  useLayoutEffect(() => {
-    if (scrollTarget) scrollToDay(addDays(scrollTarget.date, window.innerWidth < 768 ? 0 : -2), true)
-  }, [scrollTarget, scrollToDay])
+  useLayoutEffect(updateEdges, [days, updateEdges])
+
+  const move = (direction: number) => {
+    const el = scroller.current
+    const first = el?.children[0] as HTMLElement | undefined
+    const second = el?.children[1] as HTMLElement | undefined
+    if (!el || !first || !second) return
+    const step = second.offsetLeft - first.offsetLeft
+    el.scrollBy({ left: direction * step, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
 
   // Mouse users can grab the row's background and drag it sideways.
   const pan = useRef<{ x: number; left: number; moved: boolean } | null>(null)
@@ -97,32 +116,41 @@ export function Board({
   }
 
   return (
-    <div
-      ref={scroller}
-      role="region"
-      aria-label="Jours d’étude"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={endPan}
-      onPointerCancel={endPan}
-      className="board-scroller relative flex flex-1 gap-(--col-gap) overflow-x-auto overflow-y-hidden px-(--board-pad) pb-[13px]"
-    >
-      {days.map((date, i) => (
-        <DayColumn
-          key={date}
-          date={date}
-          index={i}
-          isToday={date === today}
-          isPast={date < today}
-          items={byDay.get(date) ?? []}
-          limit={settings.dailyLimit}
-          hot={hotDay === date}
-          actions={actions}
-          onAdd={onAdd}
-          onDragMove={onDragMove}
-          onDrop={onDrop}
-        />
-      ))}
-    </div>
+    <>
+      <button className="day-arrow prev" type="button" disabled={edges.start} aria-label="Jour précédent" onClick={() => move(-1)}>
+        <ChevronLeft size={20} aria-hidden />
+      </button>
+      <button className="day-arrow next" type="button" disabled={edges.end} aria-label="Jour suivant" onClick={() => move(1)}>
+        <ChevronRight size={20} aria-hidden />
+      </button>
+      <div
+        ref={scroller}
+        role="region"
+        aria-label="Jours d’étude"
+        onScroll={updateEdges}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        className="board-scroller relative flex flex-1 gap-(--col-gap) overflow-x-auto overflow-y-hidden pb-[13px]"
+      >
+        {days.map((date, i) => (
+          <DayColumn
+            key={date}
+            date={date}
+            index={i}
+            isToday={date === today}
+            isPast={date < today}
+            items={byDay.get(date) ?? []}
+            limit={settings.dailyLimit}
+            hot={hotDay === date}
+            actions={actions}
+            onAdd={onAdd}
+            onDragMove={onDragMove}
+            onDrop={onDrop}
+          />
+        ))}
+      </div>
+    </>
   )
 }

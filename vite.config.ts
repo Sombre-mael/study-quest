@@ -48,8 +48,8 @@ export default defineConfig(({ mode }) => {
           scope: base,
           display: 'standalone',
           orientation: 'portrait',
-          theme_color: '#04332f',
-          background_color: '#04332f',
+          theme_color: '#041f27',
+          background_color: '#041f27',
           categories: ['education', 'productivity'],
           // Versioned names: an installed app only takes a new home-screen icon
           // when the manifest's icon URLs change. `ICON_VERSION` in
@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => {
           // Pulls the Web Push handlers into the generated service worker, so a
           // reminder can arrive with the app closed (public/push-sw.js).
           importScripts: ['push-sw.js'],
-          globPatterns: ['**/*.{js,css,html,png,woff2}'],
+          globPatterns: ['**/*.{js,css,html,png,webp,woff2}'],
           navigateFallback: `${base}index.html`,
           cleanupOutdatedCaches: true,
           // The pixel fonts come from Google; caching them keeps the look

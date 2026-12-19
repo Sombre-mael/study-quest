@@ -79,7 +79,7 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
       {open.length === 0 ? (
         <EmptyState
           tone="dark"
-          as="h1"
+          as="h2"
           icon={<Map />}
           title="Rien à passer en revue"
           body="La revue a besoin d’une quête à faire avancer. Écris un objectif, puis reviens ici chaque semaine."
@@ -130,8 +130,8 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
 
                     <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12.5px]">
                       <span className="font-display text-[9px] tracking-[0.08em] text-ink-soft uppercase">Prochaine action</span>
-                      {goal.nextAction ? (
-                        <span className="font-semibold text-ink">{goal.nextAction}</span>
+                      {(goal.nextStep?.text || goal.nextAction) ? (
+                        <span className="font-semibold text-ink">{goal.nextStep?.text || goal.nextAction}</span>
                       ) : (
                         <span className="text-ink-soft">—</span>
                       )}
@@ -212,7 +212,7 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
           <aside className="grid gap-5">
             <DomainNote domain={emptyDomain} />
             <section className="on-light border-2 border-[#10201f] bg-card p-4 text-ink shadow-card">
-              <h2 className="font-display text-[11px] leading-[1.8]">CE QUE TU DEVIENS</h2>
+              <h2 className="font-display text-[11px] leading-[1.8]">Ce que tu deviens</h2>
               {open.some((goal) => goal.identity) ? (
                 <ul className="mt-3 grid gap-2">
                   {open
@@ -245,7 +245,7 @@ export function WeeklyReviewPage({ items, log, quest, today, onSaveQuest }: {
 function DomainNote({ domain }: { domain?: (typeof LIFE_DOMAINS)[number] }) {
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-4 text-ink shadow-card">
-      <h2 className="font-display text-[11px] leading-[1.8]">LE DOMAINE À RÉVEILLER</h2>
+      <h2 className="font-display text-[11px] leading-[1.8]">Le domaine à réveiller</h2>
       {domain ? (
         <>
           <TagList className="mt-3">

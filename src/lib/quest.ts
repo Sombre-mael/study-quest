@@ -312,6 +312,8 @@ export type FirstStep = { date: ISODate; text: string }
 export type Quest = {
   /** What the player wants to become, one quest per objective. */
   goals: Goal[]
+  /** Last quest chosen on the home screen. Older saves may omit it. */
+  focusGoalId?: string
   cards: Card[]
   plays: Play[]
   /** Every time the first step was really done, oldest first. */
@@ -702,6 +704,7 @@ export function normalizeQuest(raw: unknown): Quest {
 
   return {
     goals,
+    focusGoalId: goals.find((goal) => goal.id === value.focusGoalId && goal.status === 'active')?.id,
     cards,
     plays,
     firstSteps,

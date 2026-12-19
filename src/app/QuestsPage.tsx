@@ -78,13 +78,13 @@ export function QuestsPage({
       />
 
       <Panel tone="glass" className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <div className="relative grid size-[76px] shrink-0 place-items-center rounded-[2px] bg-[#ffd166] text-[#10201f] shadow-[0_0_0_2px_#10201f,5px_5px_0_rgb(2_22_20/0.45)]">
-            <span className="text-[9.5px] font-semibold tracking-[0.16em] uppercase">Niveau</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-4 sm:gap-x-6">
+          <div className="relative grid size-16 shrink-0 place-items-center rounded-card bg-coin text-ink shadow-pill sm:size-[76px]">
+            <span className="text-[9.5px] font-semibold tracking-[0.05em] uppercase">Niv. XP</span>
             <span className="font-display -mt-0.5 text-[22px] leading-none">{level.level}</span>
           </div>
 
-          <div className="min-w-[160px] flex-1">
+          <div className="min-w-[144px] flex-1">
             <p className="text-[12px] font-semibold tracking-[0.14em] text-white/75 uppercase">{level.rank}</p>
             <p className="mt-0.5 text-[21px] font-bold tracking-[-0.02em] tabular-nums">
               {level.xp.toLocaleString('fr-FR')} XP
@@ -102,9 +102,9 @@ export function QuestsPage({
               className="mt-2 h-2.5 overflow-hidden rounded-[2px] bg-white/22"
             >
               <motion.span
-                className="block h-full rounded-[2px] bg-white"
+                className="block h-full rounded-[2px] bg-coin"
                 initial={{ width: 0 }}
-                animate={{ width: `${Math.max(2, Math.round(level.ratio * 100))}%` }}
+                animate={{ width: `${Math.round(level.ratio * 100)}%` }}
                 transition={{ type: 'spring', stiffness: 120, damping: 24 }}
               />
             </div>
@@ -112,7 +112,7 @@ export function QuestsPage({
           </div>
 
           <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-            <MiniStat icon={Flame} label="Jours de suite" value={`${streak.days} j`} note={`bonus ×${boost}`} />
+            <MiniStat icon={Flame} label="Série" value={`${streak.days} j`} note={`bonus ×${boost}`} />
             <MiniStat icon={Check} label="Défis" value={`${cleared}/${game.quests.length}`} note="aujourd’hui" />
             <MiniStat icon={Trophy} label="Badges" value={`${earned}/${badges.length}`} note="obtenus" />
           </div>
@@ -389,13 +389,13 @@ export function QuestsPage({
 
 function MiniStat({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note: string }) {
   return (
-    <div className="min-w-0 rounded-[2px] bg-white/12 px-2.5 py-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] sm:min-w-[92px] sm:px-3">
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.1em] text-white/75 uppercase">
+    <div className="min-w-0 rounded-chip bg-white/10 px-1.5 py-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] sm:min-w-[92px] sm:px-3">
+      <p className="flex items-center gap-1.5 text-[11px] font-bold text-white/85 sm:tracking-wide">
         <Icon size={12} aria-hidden />
         {label}
       </p>
       <p className="mt-0.5 text-[19px] leading-tight font-bold tabular-nums">{value}</p>
-      <p className="text-[11.5px] text-white/75">{note}</p>
+      <p className="text-[11px] text-white/80">{note}</p>
     </div>
   )
 }

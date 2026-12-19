@@ -1,18 +1,18 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { Button } from '../components/Button'
 
 import { downloadBackup, readBackup } from '../lib/backup'
 import { Toast, type ToastState } from '../components/Toast'
-import { type Item, type Settings, type Subject } from '../data'
+import { seedSubjects, type Item, type Settings, type Subject } from '../data'
 import { useToday } from '../lib/clock'
 import { addDays, dayLabel, isISODate, type ISODate } from '../lib/dates'
 import { formatDuration, uid } from '../lib/format'
 import { gameState, rollChest, warmUpSubjects, XP_PER_TICK } from '../lib/game'
 import { readiness, rebalance } from '../lib/insights'
 import type { Plan } from '../lib/plan'
-import { isOpenGoal } from '../lib/quest'
+import { DEFAULT_HOME_BLOCKS, isOpenGoal } from '../lib/quest'
 import { dormantAllowed, useDormantReminder } from '../lib/reminder'
 import { playSound, setSoundsEnabled } from '../lib/sound'
 import { navigate, useRoute } from '../lib/router'
@@ -57,18 +57,11 @@ import { WorldPage } from './WorldPage'
 // The style guide is documentation, so it loads only when visited.
 const StyleGuide = lazy(() => import('./StyleGuide').then((m) => ({ default: m.StyleGuide })))
 
-// Board geometry, measured from the reference at 1440 wide and scaled down
-// for phones. Columns, gaps and the edge fades all read these.
+// The calendar and chapter headings share the same side margins.
 const boardVars = {
-  '--col-w': 'clamp(262px, 21.2vw, 330px)',
   '--col-gap': 'clamp(12px, 1.32vw, 19px)',
-  '--board-pad': 'clamp(16px, 10.9vw, 157px)',
-  '--fade-l': 'clamp(20px, 10.4vw, 150px)',
-  '--fade-r': 'clamp(20px, 7.6vw, 110px)',
+  '--board-pad': 'calc((100% - var(--trail-width)) / 2)',
 } as CSSProperties
-
-// The hero never changes, so it skips the board's re-renders.
-const HeroSlot = memo(Hero)
 
 /** Where the focus timer returns to. The objectives screen is home now. */
 let lastPlannerPath = '/planning'
@@ -85,7 +78,6 @@ export function App() {
   const [draft, setDraft] = useState<ItemDraft | null>(null)
   const [subjectDraft, setSubjectDraft] = useState<SubjectDraft | null>(null)
   const [toast, setToast] = useState<ToastState>(null)
-  const [scrollTarget, setScrollTarget] = useState<{ date: ISODate; n: number } | null>(null)
   const [warmUpOpen, setWarmUpOpen] = useState(false)
   const [levelUp, setLevelUp] = useState<{ level: number; rank: string } | null>(null)
   const [chestPrize, setChestPrize] = useState<number | null>(null)
@@ -285,8 +277,8 @@ export function App() {
     dispatch({ type: 'add', items: [...plan.sessions, plan.test] })
     setPlanOpen(false)
     setReplanning(null)
-    if (path !== '/planning') navigate('/planning')
-    setScrollTarget({ date: plan.sessions[0]?.date ?? plan.test.date, n: Date.now() })
+    const date = plan.sessions[0]?.date ?? plan.test.date
+    navigate(`/planning?d=${date}`, { replace: path === '/planning' })
     notify(`${plan.sessions.length} séances planifiées pour ${plan.test.title}`, snapshot)
   }
 
@@ -311,24 +303,33 @@ export function App() {
   const focusItem = path.startsWith('/focus/') ? items.find((i) => i.id === decodeURIComponent(path.slice(7))) : undefined
   const leaveFocus = () => navigate(lastPlannerPath)
 
-  // The first-visit screen explains the deal once: what the app does, what
-  // leaves the phone, and why the browser will ask for notifications. It stays
-  // away from anyone who already turned reminders on.
   const [accord, setAccord] = useState<Accord | null>(() => readAccord())
-  const needsAccord = accord === null && !settings.remindDaily && path !== '/styleguide'
+  const [reminderOpen, setReminderOpen] = useState(false)
+  const home = path === '/' || path === '/monde'
+  // Sample data replaces the whole save. Only offer it on a blank profile.
+  const fresh = !items.length && !log.length && !bonusXp && !chest &&
+    !quest.goals.length && !quest.plays.length && !quest.aspirations.some(Boolean) &&
+    !quest.defi && !quest.cards.length && !quest.firstSteps.length && quest.emblem === 'star' &&
+    !Object.keys(quest.memory).length && !Object.keys(quest.reviews).length &&
+    quest.blocks.join() === DEFAULT_HOME_BLOCKS.join() &&
+    subjects.length === seedSubjects.length && subjects.every((s, i) => {
+      const initial = seedSubjects[i]
+      return initial && s.id === initial.id && s.name === initial.name && s.color === initial.color && s.icon === initial.icon
+    })
+  const hasActed = log.length > 0 || quest.firstSteps.length > 0 || quest.goals.some((g) => g.attempts.length > 0)
+  const canOfferReminder = hasActed && accord === null && !settings.remindDaily
 
   let page: ReactNode
   if (view) {
-    const empty = items.length === 0
     page = (
-      <main id="main" className="relative z-10 flex flex-1 flex-col">
-        <HeroSlot onStart={openPlan} compact={view !== 'days' && items.length > 0} slim={items.length > 0} />
-        <div className="no-print -mt-2 mb-4 flex justify-center md:hidden">
-          <ViewSwitcher view={view} name="Vue du planning (mobile)" anchor={anchor} />
+      <main id="main" className="planner-page relative z-10 flex flex-1 flex-col">
+        <Hero items={items} today={today} onPlan={openPlan}
+          onAdd={() => setDraft({ mode: 'create', date: anchor ?? today })} />
+        <div className="calendar-options trail-wrap">
+          <h2>Calendrier</h2>
+          <ViewSwitcher view={view} name="Vue du planning" anchor={anchor} />
         </div>
-        {empty ? (
-          <Onboarding onPlan={openPlan} onSample={loadSample} />
-        ) : view === 'week' ? (
+        {view === 'week' ? (
           <WeekView
             items={items}
             today={today}
@@ -342,7 +343,7 @@ export function App() {
           <MonthView items={items} today={today} anchor={anchor ?? today} settings={settings} />
         ) : (
           <>
-            <div className="hidden min-h-0 flex-1 flex-col md:flex">
+            <div className="relative hidden min-h-0 flex-1 flex-col md:flex">
               <Board
                 items={items}
                 today={today}
@@ -351,7 +352,6 @@ export function App() {
                 actions={actions}
                 onAdd={(date) => setDraft({ mode: 'create', date })}
                 onMove={(id, date, index) => dispatch({ type: 'move', id, date, index })}
-                scrollTarget={scrollTarget}
               />
             </div>
             <div className="md:hidden">
@@ -362,17 +362,20 @@ export function App() {
                 focusDate={anchor}
                 actions={actions}
                 onAdd={(date) => setDraft({ mode: 'create', date })}
-                scrollTarget={scrollTarget}
               />
             </div>
           </>
         )}
+        {!items.length && <Onboarding onSample={fresh ? loadSample : undefined} />}
       </main>
     )
   } else if (path === '/' || path === '/monde') {
     page = (
       <main id="main" className="relative z-10 flex flex-1 flex-col">
-        <WorldPage items={items} log={log} quest={quest} today={today} onSaveQuest={saveQuest} />
+        <WorldPage
+          items={items} log={log} quest={quest} today={today} onSaveQuest={saveQuest}
+          onReminder={canOfferReminder ? () => setReminderOpen(true) : undefined}
+        />
       </main>
     )
   } else if (path === '/defi') {
@@ -458,20 +461,16 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <SubjectsProvider subjects={subjects}>
-        <div className="relative flex min-h-dvh flex-col pb-[calc(60px_+_env(safe-area-inset-bottom))] md:pb-0" style={boardVars}>
+        <div data-world={path !== '/print' || undefined} data-section={view ? 'planning' : path} className="relative flex min-h-dvh flex-col pb-[calc(60px_+_env(safe-area-inset-bottom))] md:pb-0" style={boardVars}>
           <a href="#main" className="sr-only z-50 rounded-full bg-white px-4 py-2 text-teal-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
             Aller au contenu
           </a>
-          {/* A slow light drifting across the teal, behind everything. */}
-          <div aria-hidden className="no-print pointer-events-none fixed inset-0 overflow-hidden">
-            <div className="absolute -top-[30%] left-[15%] h-[80vh] w-[70vw] animate-drift rounded-full bg-[radial-gradient(closest-side,rgb(64_196_180/0.16),transparent)]" />
-          </div>
-
           <AppHeader
             path={path}
             view={path.startsWith('/focus/') ? null : view}
             anchor={anchor}
-            empty={items.length === 0}
+            empty={fresh}
+            connected={!!sync.account}
             game={game}
             onSettings={() => setSettingsOpen(true)}
             onFresh={startFresh}
@@ -493,6 +492,20 @@ export function App() {
               if (file) void importData(file)
             }}
           />
+          {reminderOpen && (
+            <AccordScreen
+              today={today}
+              onAccept={(hour) => {
+                setReminderOpen(false)
+                setAccord({ accepted: true, reminders: hour !== null, date: today })
+                if (hour !== null) {
+                  dispatch({ type: 'settings', patch: { remindDaily: true, remindHour: hour } })
+                  notify(`Rappel quotidien activé à ${hour} h`)
+                }
+              }}
+            />
+          )}
+          {page}
           {!path.startsWith('/focus/') && items.length > 0 && (
             <StreakNudge
               days={game.streak.days}
@@ -505,21 +518,8 @@ export function App() {
               }}
             />
           )}
-          {needsAccord && (
-            <AccordScreen
-              today={today}
-              onAccept={(hour) => {
-                setAccord({ accepted: true, reminders: hour !== null, date: today })
-                if (hour !== null) {
-                  dispatch({ type: 'settings', patch: { remindDaily: true, remindHour: hour } })
-                  notify(`Rappel quotidien activé à ${hour} h`)
-                }
-              }}
-            />
-          )}
-          {page}
           <MobileTabBar path={path} />
-          <InstallPrompt />
+          <InstallPrompt ready={!home || (hasActed && !reminderOpen)} />
           <UpdatePrompt />
         </div>
 
@@ -557,7 +557,7 @@ export function App() {
           existing={replanning}
           quest={quest}
           onConfirm={confirmPlan}
-          onReset={loadSample}
+          onReset={fresh ? loadSample : undefined}
         />
 
         <ItemDialog

@@ -1,5 +1,5 @@
 import { Printer } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '../components/Button'
 import type { Item, Settings } from '../data'
@@ -75,7 +75,7 @@ export function WeekView({
   }
 
   return (
-    <section aria-label="Vue semaine" className="flex flex-1 flex-col pb-[13px]" style={{ '--board-pad': 'clamp(16px, 2.8vw, 40px)' } as CSSProperties}>
+    <section aria-label="Vue semaine" className="flex flex-1 flex-col pb-[13px]">
       <CalendarToolbar
         unit="week"
         label={weekLabel(start)}

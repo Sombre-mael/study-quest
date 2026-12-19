@@ -196,7 +196,7 @@ export function SessionCard({
               label={`Lancer la concentration sur ${item.title}`}
               size="sm"
               onClick={() => actions.focus(item)}
-              className="text-teal-700 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+              className="text-teal-700 hover:bg-teal-700/10"
             >
               <Play fill="currentColor" className="size-[14px]!" />
             </IconButton>
@@ -215,7 +215,7 @@ export function SessionCard({
       </div>
       <p
         className={cx(
-          'mt-[10px] font-medium tracking-[-0.012em] break-words',
+          'mt-[10px] font-bold tracking-[-0.012em] break-words',
           compact ? 'text-[14px] leading-[18px]' : 'text-[15.5px] leading-5',
           item.done && 'text-ink-soft line-through decoration-ink-soft/60',
         )}
@@ -241,7 +241,7 @@ export function SessionCard({
               aria-pressed={item.done}
               onClick={tick}
               className={cx(
-                'rounded-[2px] shadow-[inset_0_0_0_2px_#10201f] max-sm:size-9',
+                'rounded-chip shadow-[inset_0_0_0_1px_#10201f66] max-sm:size-9',
                 item.done
                   ? 'bg-[#ffe3a3] text-ink hover:bg-[#ffd98c]'
                   : 'bg-[#f1ead7] text-ink-soft hover:bg-[#e6dcc2] hover:text-teal-700',

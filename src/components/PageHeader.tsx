@@ -8,7 +8,7 @@ export function PageHeader({ title, intro, actions }: { title: string; intro?: s
       initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
       animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
       transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-      className="flex flex-wrap items-end justify-between gap-4 pt-[clamp(14px,3.2vh,48px)] pb-5 sm:pb-6"
+      className="page-heading flex flex-wrap items-end justify-between gap-4 pt-[clamp(14px,3.2vh,48px)] pb-5 sm:pb-6"
     >
       <div className="min-w-0">
         <h1 className="font-display text-[clamp(19px,2.4vw,29px)] leading-[1.5]">{title}</h1>

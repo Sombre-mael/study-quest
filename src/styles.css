@@ -1,13 +1,13 @@
 @import 'tailwindcss';
+@import './adventure.css';
+@import './chapters.css';
 
 /*
-  Design tokens. A pixel-art console look: a dark teal screen with a faint
-  pixel grid and scanlines, chunky cream panels with a 2px ink frame and a
-  hard offset shadow, and no soft corners anywhere. Subject colours live in
-  src/data.ts so a new subject is one line there, not a token here.
+  Shared colors and typography for the illustrated home and planner.
+  Subject colors are defined in src/data.ts.
 */
 @theme {
-  --font-sans: 'Pixelify Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Nunito Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Press Start 2P', ui-monospace, 'Courier New', monospace;
 
   /* Page */
@@ -21,8 +21,8 @@
   --color-ink-faint: #8d9a99;
 
   /* Surfaces */
-  --color-column: rgb(2 38 35 / 0.34);
-  --color-column-edge: rgb(255 255 255 / 0.34);
+  --color-column: #0b3038;
+  --color-column-edge: #ffffff27;
   --color-column-hot: rgb(255 255 255 / 0.16);
   --color-card: #fdf8ec;
   --color-line: #ded7c3;
@@ -38,18 +38,16 @@
   --color-success: #166534;
   --color-success-soft: #e3f5ec;
 
-  /* Pixel corners: squares, never rounds. */
-  --radius-chip: 0px;
-  --radius-card: 0px;
-  --radius-column: 0px;
-  --radius-dialog: 0px;
+  --radius-chip: 6px;
+  --radius-card: 11px;
+  --radius-column: 13px;
+  --radius-dialog: 15px;
 
-  /* Hard, offset shadows over a 2px ink frame: the classic 8-bit card. */
-  --shadow-card: 0 0 0 2px #10201f, 4px 4px 0 rgb(3 26 24 / 0.42);
-  --shadow-card-hover: 0 0 0 2px #10201f, 7px 7px 0 rgb(3 26 24 / 0.48);
-  --shadow-lift: 0 0 0 2px #10201f, 9px 9px 0 rgb(2 22 20 / 0.5);
-  --shadow-pill: 0 0 0 2px #10201f, 4px 4px 0 rgb(0 20 18 / 0.45);
-  --shadow-pop: 0 0 0 2px #10201f, 6px 6px 0 rgb(2 22 20 / 0.5);
+  --shadow-card: 0 3px 0 #031a2140, 0 8px 12px #021b2117;
+  --shadow-card-hover: 0 4px 0 #031a2140, 0 10px 18px #021b2126;
+  --shadow-lift: 0 12px 25px #0015194d;
+  --shadow-pill: 0 3px 0 #031a2138;
+  --shadow-pop: 0 10px 36px #0015194d;
 
   --animate-pulse-dot: pulse-dot 2.4s ease-in-out infinite;
   --animate-drift: drift 22s ease-in-out infinite alternate;
@@ -122,13 +120,8 @@
   }
   body {
     min-height: 100dvh;
-    /* A pixel grid over a teal screen, fixed so it reads as one surface. */
     background-color: #04332f;
-    background-image:
-      linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px),
-      linear-gradient(180deg, #043f3a 0%, #065f58 55%, #0a7d72 100%);
-    background-size: 24px 24px, 24px 24px, 100% 100%;
+    background-image: linear-gradient(180deg, #041f27, #064641 65%, #076159);
     background-attachment: fixed;
     color: #fff;
     font-family: var(--font-sans);
@@ -137,15 +130,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
-  }
-  /* Faint CRT scanlines, behind the page content. */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 3px);
   }
   ::selection {
     background: var(--color-coin);
@@ -200,14 +184,11 @@
   }
 }
 
-/* The day row: snap to columns, fade out at both edges, no scrollbar. */
+/* The day row: snap to whole columns, no scrollbar. */
 @utility board-scroller {
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--board-pad);
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
   &::-webkit-scrollbar {
     display: none;
   }

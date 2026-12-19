@@ -1,6 +1,6 @@
 import { Plus, Shuffle } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { Button } from '../components/Button'
 import { OverPill } from '../components/Pill'
@@ -8,6 +8,7 @@ import { copy, type Item, type Settings } from '../data'
 import { cx } from '../lib/cx'
 import { addDays, dayOfMonth, dayRange, fromISO, longDayLabel, type ISODate } from '../lib/dates'
 import { formatTotal } from '../lib/format'
+import { navigate } from '../lib/router'
 import { SessionCard, type CardActions } from './SessionCard'
 
 function shortWeekday(iso: ISODate): string {
@@ -26,7 +27,6 @@ export function MobileBoard({
   actions,
   onAdd,
   focusDate,
-  scrollTarget,
 }: {
   items: Item[]
   today: ISODate
@@ -34,22 +34,15 @@ export function MobileBoard({
   actions: CardActions
   onAdd: (date: ISODate) => void
   focusDate?: ISODate | null
-  scrollTarget: { date: ISODate; n: number } | null
 }) {
-  const [selected, setSelected] = useState<ISODate>(focusDate ?? today)
   const strip = useRef<HTMLDivElement>(null)
-
-  // Opening a day from the month view, or planning a test, selects its date.
-  useEffect(() => {
-    if (focusDate) setSelected(focusDate)
-  }, [focusDate])
-  useEffect(() => {
-    if (scrollTarget) setSelected(scrollTarget.date)
-  }, [scrollTarget])
+  // The selected day also drives the hero's shortcut and the other calendar views.
+  const selected = focusDate ?? today
+  const setSelected = (date: ISODate) => navigate(`/planning?d=${date}`, { replace: true })
 
   const days = useMemo(() => {
     const dates = [...items.map((i) => i.date), selected, today].sort()
-    return dayRange(addDays(dates[0]!, -1), addDays(dates[dates.length - 1]!, 1))
+    return dayRange(addDays(dates[0]!, -3), addDays(dates[dates.length - 1]!, 7))
   }, [items, selected, today])
 
   // Keep the chosen chip in the middle of the strip.
@@ -57,7 +50,7 @@ export function MobileBoard({
     const el = strip.current
     const chip = el?.querySelector<HTMLElement>(`[data-chip="${selected}"]`)
     if (!el || !chip) return
-    el.scrollTo({ left: chip.offsetLeft - el.clientWidth / 2 + chip.clientWidth / 2, behavior: 'smooth' })
+    el.scrollTo({ left: chip.offsetLeft - el.clientWidth / 2 + chip.clientWidth / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }, [selected])
 
   const dayItems = useMemo(
@@ -73,7 +66,7 @@ export function MobileBoard({
         ref={strip}
         role="group"
         aria-label="Choisir un jour"
-        className="no-scrollbar edge-fade -mx-4 flex snap-x gap-1.5 overflow-x-auto px-4 pt-1 pb-2"
+        className="no-scrollbar edge-fade relative -mx-4 flex snap-x gap-1.5 overflow-x-auto px-4 pt-1 pb-2"
       >
         {days.map((date) => {
           const list = items.filter((i) => i.date === date)

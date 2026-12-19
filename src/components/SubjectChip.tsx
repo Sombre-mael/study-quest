@@ -12,7 +12,7 @@ export function SubjectChip({ subject, size = 31, className }: { subject: string
   return (
     <span
       className={cx('inline-grid shrink-0 place-items-center rounded-chip', className)}
-      style={{ width: size, height: size, background: s.color, color: ink, borderRadius: 0 }}
+      style={{ width: size, height: size, background: s.color, color: ink }}
       aria-hidden
     >
       <Icon size={size * 0.5} strokeWidth={2.4} fill={ink === '#111' ? 'currentColor' : 'none'} />

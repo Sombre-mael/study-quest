@@ -50,6 +50,8 @@ export function DayColumn({
   return (
     <motion.section
       data-day={date}
+      data-today={isToday || undefined}
+      data-hot={hot || undefined}
       data-over={over > 0 || undefined}
       aria-label={`${longDayLabel(date)}${isToday ? ', aujourd’hui' : ''}${over ? `, ${over} minutes au-dessus de la limite quotidienne` : ''}`}
       initial={entrance.active ? { opacity: 0, y: 34 } : false}
@@ -90,10 +92,10 @@ export function DayColumn({
           type="button"
           onClick={() => onAdd(date)}
           aria-label={`${copy.addSession} le ${longDayLabel(date)}`}
-          className="flex h-9 items-center gap-1.5 rounded-[2px] px-2 text-[13.5px] font-medium text-white/0 transition-colors group-hover/col:text-white/85 hover:bg-white/10 hover:text-white focus-visible:text-white max-sm:h-10 [@media(hover:none)]:text-white/80"
+          className="flex h-9 items-center gap-1.5 rounded-[2px] px-2 text-[13.5px] font-medium text-white/75 transition-colors group-hover/col:text-white/95 hover:bg-white/10 hover:text-white focus-visible:text-white max-sm:h-10 [@media(hover:none)]:text-white/80"
         >
           <Plus size={15} strokeWidth={2.2} aria-hidden />
-          {copy.addSession}
+          {fluid ? 'Ajouter' : copy.addSession}
         </motion.button>
       </div>
 

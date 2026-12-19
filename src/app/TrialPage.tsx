@@ -182,7 +182,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 
         <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-[11px] leading-[1.8]">LES CARTES</h2>
+            <h2 className="font-display text-[11px] leading-[1.8]">Les cartes</h2>
             <span className="text-[12px] text-ink-soft">{notion.cards.length} carte{notion.cards.length > 1 ? 's' : ''}</span>
           </div>
           {notion.cards.length === 0 ? (
@@ -271,7 +271,7 @@ export function TrialPage({ notionId, items, log, quest, today, onSaveQuest }: {
 
         <aside className="grid gap-5">
           <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-            <h2 className="font-display text-[11px] leading-[1.8]">LANCER L’ÉPREUVE</h2>
+            <h2 className="font-display text-[11px] leading-[1.8]">Lancer l’épreuve</h2>
             <p className="mt-2 text-[13px] text-ink-soft">
               {runSize === 0
                 ? 'Il faut au moins une carte.'
@@ -423,7 +423,7 @@ function RitualCard({
   return (
     <section className="on-light border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-[11px] leading-[1.8]">LE RITUEL DU JOUR</h2>
+        <h2 className="font-display text-[11px] leading-[1.8]">Le rituel du jour</h2>
         {ritual && (
           <span className="text-[12px] text-ink-soft">
             {streak > 0
@@ -592,7 +592,7 @@ function Steps({ goal, today, onChange }: { goal: Goal; today: string; onChange:
   return (
     <>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-[11px] leading-[1.8]">LES PALIERS</h2>
+        <h2 className="font-display text-[11px] leading-[1.8]">Les paliers</h2>
         <span className="text-[12px] text-ink-soft">
           {progress.total > 0 ? `${progress.done} / ${progress.total} faits` : 'aucun palier'}
         </span>
@@ -683,10 +683,10 @@ function TrialHeader({
           Échéance le {longDayLabel(deadline)}
         </p>
       )}
-      {goal?.nextAction && (
+      {(goal?.nextStep?.text || goal?.nextAction) && (
         <p className="mt-2 inline-flex flex-wrap items-baseline gap-2 border-2 border-[#ffd166]/60 bg-[#ffd166]/12 px-2.5 py-1.5 text-[13.5px] text-white">
           <span className="font-display text-[9px] tracking-[0.1em] text-[#ffd166] uppercase">Prochaine action</span>
-          {goal.nextAction}
+          {goal.nextStep?.text || goal.nextAction}
         </p>
       )}
       <p className="mt-2 text-[14px] text-white/85">
@@ -877,7 +877,7 @@ function Result({ stage, notion, zone, goal, onReplay }: {
         )}
 
         <section className="on-light mt-5 border-2 border-[#10201f] bg-card p-5 text-ink shadow-card">
-          <h2 className="font-display text-[11px] leading-[1.8]">CE QUE L’ÉPREUVE A CHANGÉ</h2>
+          <h2 className="font-display text-[11px] leading-[1.8]">Ce que l’épreuve a changé</h2>
           <ul className="mt-3 grid gap-2">
             {ATTRIBUTES.map((attr) => {
               const delta = after.attributes[attr.key] - before.attributes[attr.key]
