@@ -475,7 +475,7 @@ async function runDueReminders(env: Env, now: Date) {
               body:
                 step === 1
                   ? 'Un objectif, une séance de dix minutes. C’est tout ce qu’il faut pour repartir.'
-                  : 'Rien n’est perdu. Une carte, une marche : la série repart d’un seul pas.',
+                  : 'Rien n’est perdu. Une carte, une marche : un premier pas suffit.',
               url: fromPush('/'),
               tag: 'relance',
               vibrate: [300],
